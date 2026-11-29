@@ -1,7 +1,8 @@
+
 .app-shell {
   min-height: 100vh;
   position: relative;
-  overflow: hidden;
+  overflow: clip;
   isolation: isolate;
   background:
     radial-gradient(
@@ -72,6 +73,11 @@
 .ember:nth-child(3n) {
   background: #ff2200;
   box-shadow: 0 0 12px #ff2200;
+}
+
+.ember:nth-child(5n) {
+  background: #ffd077;
+  box-shadow: 0 0 12px #ff9900;
 }
 
 @keyframes ember-rise {
@@ -246,24 +252,27 @@
 ========================= */
 
 .main-content {
-  width: min(1400px, calc(100% - 70px));
+  width: min(1500px, calc(100% - 70px));
   margin: 0 auto;
   padding-bottom: 80px;
   min-height: 70vh;
 }
 
 .hero {
-  min-height: 600px;
+  min-height: 580px;
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
+  grid-template-columns:
+    minmax(0, 0.9fr)
+    minmax(0, 1.1fr);
   align-items: center;
-  gap: 45px;
+  gap: 40px;
   padding: 65px 0 45px;
 }
 
 .hero-content {
   position: relative;
   z-index: 5;
+  min-width: 0;
 }
 
 .hero-tag {
@@ -290,7 +299,7 @@
 }
 
 .hero-title {
-  font-size: clamp(60px, 7.5vw, 118px);
+  font-size: clamp(52px, 6.5vw, 106px);
   font-weight: 950;
   font-style: italic;
   letter-spacing: -5px;
@@ -402,42 +411,213 @@
 }
 
 /* =========================
-   LOGO ANIMATO
+   OFFICIAL PARTNERSHIP
 ========================= */
 
 .hero-art {
   position: relative;
+  width: 100%;
+  min-width: 0;
+  max-width: 800px;
+  margin: auto;
+  padding: 30px 0;
+}
+
+.partnership-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  margin-bottom: 30px;
+}
+
+.partnership-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffb56b;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  white-space: nowrap;
+  text-shadow: 0 0 15px #ff660060;
+}
+
+.partnership-line {
+  height: 1px;
+  width: 65px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ff5500
+  );
+  box-shadow: 0 0 8px #ff440080;
+}
+
+.partnership-line:last-child {
+  transform: rotate(180deg);
+}
+
+.partnership-logos {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    auto
+    minmax(0, 1fr);
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 2vw, 30px);
+  position: relative;
+}
+
+.partner {
+  position: relative;
   display: grid;
   place-items: center;
   width: 100%;
+  min-width: 0;
   aspect-ratio: 1;
-  max-width: 580px;
-  margin: auto;
 }
+
+.redroc-partner {
+  z-index: 2;
+}
+
+.rocca-partner {
+  z-index: 2;
+}
+
+/* LOGO RED ROC */
 
 .hero-logo {
   position: relative;
-  width: 88%;
+  width: 94%;
   height: auto;
   z-index: 5;
   object-fit: contain;
+
   animation: redroc-float 5s ease-in-out infinite;
+
   filter:
-    drop-shadow(0 0 15px #ff220050)
-    drop-shadow(0 0 35px #ff440030);
+    drop-shadow(0 0 15px #ff220060)
+    drop-shadow(0 0 35px #ff440045);
 }
+
+/* LOGO LA ROCCA */
+
+.rocca-logo {
+  position: relative;
+  width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  z-index: 5;
+
+  animation: rocca-float 5s ease-in-out infinite;
+  animation-delay: -2.5s;
+
+  filter:
+    drop-shadow(0 0 15px #ffb34740)
+    drop-shadow(0 0 35px #ff880030);
+}
+
+.rocca-aura {
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse,
+    #ffb34745 0%,
+    #ff660025 35%,
+    transparent 70%
+  );
+
+  filter: blur(35px);
+  animation: aura-pulse 5s ease-in-out infinite;
+}
+
+/* X LUMINOSA DELLA COLLABORAZIONE */
+
+.partnership-cross {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 10;
+}
+
+.partnership-cross span {
+  font-size: clamp(35px, 4vw, 65px);
+  font-weight: 300;
+  line-height: 1;
+  color: #ffe9d2;
+
+  text-shadow:
+    0 0 5px #ffffff,
+    0 0 15px #ff8800,
+    0 0 30px #ff4400,
+    0 0 50px #ff0000;
+
+  animation: cross-pulse 3s ease-in-out infinite;
+}
+
+.partnership-caption {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+
+  margin-top: 25px;
+  padding-top: 20px;
+
+  border-top: 1px solid #ff660030;
+
+  font-size: clamp(10px, 1vw, 14px);
+  letter-spacing: 1.5px;
+  text-align: center;
+}
+
+.partnership-caption strong:first-child {
+  color: #ff4848;
+  text-shadow: 0 0 15px #ff220040;
+}
+
+.partnership-caption strong:last-child {
+  color: #e7b56f;
+  text-shadow: 0 0 15px #ff990040;
+}
+
+.partnership-caption > span {
+  color: #ffffff;
+  font-size: 20px;
+}
+
+.partnership-subtitle {
+  margin-top: 12px;
+  color: #999;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+}
+
+/* =========================
+   ENERGY RINGS
+========================= */
 
 .logo-aura {
   position: absolute;
   inset: 5%;
   border-radius: 50%;
+
   background: radial-gradient(
     circle,
     #ff330045 0%,
     #c0000028 30%,
     transparent 68%
   );
-  filter: blur(35px);
+
+  filter: blur(30px);
   animation: aura-pulse 4s ease-in-out infinite;
 }
 
@@ -448,7 +628,7 @@
 }
 
 .ring-one {
-  inset: 4%;
+  inset: 2%;
   border: 2px solid #ff330025;
   border-top-color: #ff4400;
   border-bottom-color: #ff2200;
@@ -457,13 +637,13 @@
 }
 
 .ring-two {
-  inset: 0%;
+  inset: -2%;
   border: 1px dashed #ff550045;
   animation: rotate-ring 45s linear infinite reverse;
 }
 
 .ring-three {
-  inset: 9%;
+  inset: 7%;
   border: 3px solid transparent;
   border-right-color: #ff9900;
   border-left-color: #ff0000;
@@ -473,8 +653,9 @@
 
 .fire-orbit {
   position: absolute;
-  inset: -1%;
+  inset: -3%;
   border-radius: 50%;
+
   background: conic-gradient(
     from 0deg,
     transparent 0%,
@@ -488,22 +669,28 @@
     #ff5500 92%,
     transparent 96%
   );
+
   mask-image: radial-gradient(
     circle,
     transparent 63%,
     black 68%,
     transparent 72%
   );
+
   filter: blur(5px);
   animation: rotate-ring 11s linear infinite;
 }
 
 .fire-orbit-two {
-  inset: -5%;
+  inset: -7%;
   opacity: 0.45;
   animation-direction: reverse;
   animation-duration: 17s;
 }
+
+/* =========================
+   ANIMAZIONI LOGHI
+========================= */
 
 @keyframes rotate-ring {
   to {
@@ -515,16 +702,37 @@
   0%,
   100% {
     transform: translateY(0);
+
     filter:
       drop-shadow(0 0 15px #ff220050)
       drop-shadow(0 0 35px #ff440035);
   }
 
   50% {
-    transform: translateY(-10px);
+    transform: translateY(-9px);
+
     filter:
       drop-shadow(0 0 20px #ff220090)
       drop-shadow(0 0 55px #ff550060);
+  }
+}
+
+@keyframes rocca-float {
+  0%,
+  100% {
+    transform: translateY(0);
+
+    filter:
+      drop-shadow(0 0 12px #ffb34740)
+      drop-shadow(0 0 30px #ff880025);
+  }
+
+  50% {
+    transform: translateY(-7px);
+
+    filter:
+      drop-shadow(0 0 22px #ffb34775)
+      drop-shadow(0 0 45px #ff880045);
   }
 }
 
@@ -541,6 +749,25 @@
   }
 }
 
+@keyframes cross-pulse {
+  0%,
+  100% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+
+    text-shadow:
+      0 0 8px #ffffff,
+      0 0 20px #ff8800,
+      0 0 40px #ff4400,
+      0 0 60px #ff0000;
+  }
+}
+
 /* =========================
    PANELS
 ========================= */
@@ -552,11 +779,14 @@
     #0e0e0ef5 55%,
     #100b0b
   );
+
   border: 1px solid #ff333326;
   border-radius: 13px;
+
   box-shadow:
     0 12px 45px #00000045,
     inset 0 1px 0 #ffffff06;
+
   transition:
     border-color 0.25s,
     box-shadow 0.25s,
@@ -586,11 +816,13 @@
   width: 70%;
   top: 0;
   left: 0;
+
   background: linear-gradient(
     90deg,
     #ff2a2a,
     transparent
   );
+
   box-shadow: 0 0 13px #ff0000;
 }
 
@@ -632,6 +864,7 @@
   gap: 30px;
   position: relative;
   overflow: hidden;
+
   background:
     radial-gradient(
       ellipse at 100% 50%,
@@ -639,6 +872,7 @@
       transparent 60%
     ),
     linear-gradient(110deg, #181010, #0e0e0e);
+
   border-left: 3px solid #ff3030;
 }
 
@@ -813,6 +1047,7 @@
 .feature-card:hover {
   transform: translateY(-6px);
   border-color: #ff3030;
+
   box-shadow:
     0 0 25px #ff000025,
     inset 0 0 25px #ff000007;
@@ -859,11 +1094,13 @@
 .ranking-switch button.selected {
   color: white;
   border-color: #ff444455;
+
   background: linear-gradient(
     135deg,
     #960000,
     #db1d1d
   );
+
   box-shadow: 0 0 14px #ff000030;
 }
 
@@ -1018,6 +1255,11 @@
   border-color: #ff303040;
 }
 
+.event-status.registration {
+  color: #ffbc66;
+  border-color: #ff990040;
+}
+
 .tournament-icon {
   color: #ff4444;
   filter: drop-shadow(0 0 10px #ff000050);
@@ -1161,7 +1403,7 @@
 }
 
 /* =========================
-   FOOTER
+   FOOTER PARTNERSHIP
 ========================= */
 
 .footer {
@@ -1175,9 +1417,32 @@
   gap: 10px;
 }
 
-.footer img {
-  width: 75px;
-  filter: drop-shadow(0 0 15px #ff220030);
+.footer-logos {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 12px;
+}
+
+.footer-redroc {
+  width: 85px;
+  height: 85px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 15px #ff220050);
+}
+
+.footer-rocca {
+  width: 105px;
+  height: 85px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 15px #ff990030);
+}
+
+.footer-cross {
+  color: #ffb56b;
+  font-size: 27px;
+  text-shadow: 0 0 10px #ff440080;
 }
 
 .footer strong {
@@ -1238,7 +1503,7 @@
 }
 
 /* =========================
-   RESPONSIVE
+   RESPONSIVE DESKTOP
 ========================= */
 
 @media (max-width: 1250px) {
@@ -1262,7 +1527,23 @@
   .feature-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+
+  .hero {
+    gap: 25px;
+  }
+
+  .partnership-label {
+    letter-spacing: 2px;
+  }
+
+  .partnership-logos {
+    gap: 12px;
+  }
 }
+
+/* =========================
+   RESPONSIVE TABLET
+========================= */
 
 @media (max-width: 950px) {
   .header-inner {
@@ -1316,11 +1597,16 @@
 
   .hero-art {
     grid-row: 1;
-    max-width: 380px;
+    max-width: 650px;
+    padding: 15px 0;
   }
 
   .hero-content {
     text-align: center;
+  }
+
+  .hero-title {
+    font-size: clamp(65px, 11vw, 100px);
   }
 
   .hero-description {
@@ -1341,6 +1627,10 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* =========================
+   RESPONSIVE SMARTPHONE
+========================= */
 
 @media (max-width: 550px) {
   .main-content {
@@ -1375,7 +1665,47 @@
   }
 
   .hero-art {
-    max-width: 300px;
+    max-width: 440px;
+    padding-top: 18px;
+  }
+
+  .partnership-heading {
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .partnership-label {
+    font-size: 9px;
+    letter-spacing: 1.4px;
+  }
+
+  .partnership-line {
+    width: 30px;
+  }
+
+  .partnership-logos {
+    gap: 8px;
+  }
+
+  .partnership-cross span {
+    font-size: 32px;
+  }
+
+  .partnership-caption {
+    margin-top: 15px;
+    padding-top: 15px;
+    font-size: 9px;
+    letter-spacing: 0.5px;
+    gap: 7px;
+  }
+
+  .partnership-caption > span {
+    font-size: 15px;
+  }
+
+  .partnership-subtitle {
+    font-size: 8px;
+    letter-spacing: 1.2px;
   }
 
   .hero-motto {
@@ -1462,6 +1792,10 @@
     width: 100%;
   }
 }
+
+/* =========================
+   ACCESSIBILITY
+========================= */
 
 @media (prefers-reduced-motion: reduce) {
   *,

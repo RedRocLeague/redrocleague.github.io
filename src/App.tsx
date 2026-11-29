@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import {
   Flame,
@@ -19,6 +20,7 @@ import {
   Clock,
   Crown,
   BookOpen,
+  Handshake,
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import './App.css'
@@ -80,7 +82,7 @@ const navigation = [
   { id: 'rules', label: 'Regolamento', icon: BookOpen },
 ] as const
 
-const particles = Array.from({ length: 38 }, (_, i) => ({
+const particles = Array.from({ length: 48 }, (_, i) => ({
   left: `${(i * 37.17) % 100}%`,
   delay: `${-((i * 1.73) % 18)}s`,
   duration: `${9 + (i % 11)}s`,
@@ -261,8 +263,7 @@ function App() {
           </h2>
 
           <p>
-            Segui la tua scalata verso la vetta della Red Roc
-            League.
+            Segui la tua scalata verso la vetta della Red Roc League.
           </p>
         </div>
 
@@ -270,31 +271,21 @@ function App() {
           <div className="table-toolbar">
             <div className="ranking-switch">
               <button
-                className={
-                  rankingMode === 'full' ? 'selected' : ''
-                }
+                className={rankingMode === 'full' ? 'selected' : ''}
                 onClick={() => setRankingMode('full')}
               >
                 Tutti i punti
               </button>
 
               <button
-                className={
-                  rankingMode === 'adjusted'
-                    ? 'selected'
-                    : ''
-                }
+                className={rankingMode === 'adjusted' ? 'selected' : ''}
                 onClick={() => setRankingMode('adjusted')}
               >
                 Scarta {seasonWeeks - countedWeeks} settimane
               </button>
 
               <button
-                className={
-                  rankingMode === 'official'
-                    ? 'selected'
-                    : ''
-                }
+                className={rankingMode === 'official' ? 'selected' : ''}
                 onClick={() => setRankingMode('official')}
               >
                 Ufficiale
@@ -303,7 +294,6 @@ function App() {
 
             <div className="search-box">
               <Search size={18} />
-
               <input
                 placeholder="Cerca giocatore..."
                 aria-label="Cerca giocatore"
@@ -337,12 +327,8 @@ function App() {
                 {filteredStandings.map((player) => (
                   <tr key={player.player_id}>
                     <td>
-                      <span
-                        className={`rank rank-${getRank(player)}`}
-                      >
-                        {getRank(player) === 1 && (
-                          <Crown size={16} />
-                        )}
+                      <span className={`rank rank-${getRank(player)}`}>
+                        {getRank(player) === 1 && <Crown size={16} />}
                         {getRank(player)}°
                       </span>
                     </td>
@@ -354,8 +340,7 @@ function App() {
                     <td>{player.tournaments_played}</td>
 
                     <td>
-                      {player.total_points -
-                        getPoints(player)}
+                      {player.total_points - getPoints(player)}
                     </td>
 
                     <td className="points">
@@ -370,6 +355,7 @@ function App() {
           {filteredStandings.length === 0 && (
             <div className="empty-state">
               <Trophy size={48} />
+
               <h3>
                 {loading
                   ? 'Caricamento classifica...'
@@ -408,8 +394,7 @@ function App() {
           </h2>
 
           <p>
-            Ogni settimana una nuova sfida. Ogni vittoria
-            conta.
+            Ogni settimana una nuova sfida. Ogni vittoria conta.
           </p>
         </div>
 
@@ -421,16 +406,10 @@ function App() {
             >
               <div className="tournament-top">
                 <span className="week-tag">
-                  WEEK{' '}
-                  {String(event.week_number).padStart(
-                    2,
-                    '0'
-                  )}
+                  WEEK {String(event.week_number).padStart(2, '0')}
                 </span>
 
-                <span
-                  className={`event-status ${event.status}`}
-                >
+                <span className={`event-status ${event.status}`}>
                   {event.status === 'completed'
                     ? 'Concluso'
                     : event.status === 'ongoing'
@@ -441,10 +420,7 @@ function App() {
                 </span>
               </div>
 
-              <Swords
-                className="tournament-icon"
-                size={30}
-              />
+              <Swords className="tournament-icon" size={30} />
 
               <h3>
                 {event.tournament_type === 'tuesday'
@@ -548,20 +524,64 @@ function App() {
             </div>
           </div>
 
+          {/* PARTNERSHIP RED ROC X LA ROCCA */}
+
           <div className="hero-art">
-            <div className="logo-aura" />
-            <div className="energy-ring ring-one" />
-            <div className="energy-ring ring-two" />
-            <div className="energy-ring ring-three" />
 
-            <div className="fire-orbit fire-orbit-one" />
-            <div className="fire-orbit fire-orbit-two" />
+            <div className="partnership-heading">
+              <span className="partnership-line" />
 
-            <img
-              className="hero-logo"
-              src="/redroc-logo.png"
-              alt="Logo ufficiale Red Roc Team"
-            />
+              <span className="partnership-label">
+                <Handshake size={15} />
+                OFFICIAL PARTNERSHIP
+              </span>
+
+              <span className="partnership-line" />
+            </div>
+
+            <div className="partnership-logos">
+
+              <div className="partner redroc-partner">
+                <div className="logo-aura" />
+                <div className="energy-ring ring-one" />
+                <div className="energy-ring ring-two" />
+                <div className="energy-ring ring-three" />
+                <div className="fire-orbit fire-orbit-one" />
+                <div className="fire-orbit fire-orbit-two" />
+
+                <img
+                  className="hero-logo"
+                  src="/redroc-logo.png"
+                  alt="Red Roc Team"
+                />
+              </div>
+
+              <div className="partnership-cross">
+                <span>×</span>
+              </div>
+
+              <div className="partner rocca-partner">
+                <div className="rocca-aura" />
+
+                <img
+                  className="rocca-logo"
+                  src="/larocca-logo.png"
+                  alt="La Rocca del Wargaming"
+                />
+              </div>
+
+            </div>
+
+            <div className="partnership-caption">
+              <strong>RED ROC TEAM</strong>
+              <span>×</span>
+              <strong>LA ROCCA DEL WARGAMING</strong>
+            </div>
+
+            <div className="partnership-subtitle">
+              UN'UNICA PASSIONE. UNA NUOVA SFIDA.
+            </div>
+
           </div>
         </section>
 
@@ -588,10 +608,7 @@ function App() {
               icon: Target,
             },
           ].map((stat) => (
-            <article
-              className="panel stat-card"
-              key={stat.label}
-            >
+            <article className="panel stat-card" key={stat.label}>
               <stat.icon size={25} />
 
               <span>{stat.label}</span>
@@ -610,16 +627,13 @@ function App() {
 
             <h2>
               {nextTournament
-                ? `WEEK ${String(
-                    nextTournament.week_number
-                  ).padStart(2, '0')}`
+                ? `WEEK ${String(nextTournament.week_number).padStart(2, '0')}`
                 : 'PROSSIMA SFIDA'}
             </h2>
 
             <h3>
               {nextTournament
-                ? nextTournament.tournament_type ===
-                  'tuesday'
+                ? nextTournament.tournament_type === 'tuesday'
                   ? 'TUESDAY BATTLE'
                   : 'SATURDAY BATTLE'
                 : 'Calendario in aggiornamento'}
@@ -628,9 +642,7 @@ function App() {
             {nextTournament && (
               <p className="event-date">
                 <CalendarDays size={18} />
-                {formatDate(
-                  nextTournament.tournament_date
-                )}
+                {formatDate(nextTournament.tournament_date)}
               </p>
             )}
 
@@ -671,29 +683,25 @@ function App() {
                 id: 'leaderboard' as Page,
                 icon: Trophy,
                 name: 'LEADERBOARD',
-                description:
-                  'La classifica generale della stagione.',
+                description: 'La classifica generale della stagione.',
               },
               {
                 id: 'meta' as Page,
                 icon: ChartPie,
                 name: 'META ANALYTICS',
-                description:
-                  'Leader, decklist e analisi competitive.',
+                description: 'Leader, decklist e analisi competitive.',
               },
               {
                 id: 'tv' as Page,
                 icon: Youtube,
                 name: 'RED ROC TV',
-                description:
-                  'Dirette, replay e feature match.',
+                description: 'Dirette, replay e feature match.',
               },
               {
                 id: 'account' as Page,
                 icon: Users,
                 name: 'PLAYER AREA',
-                description:
-                  'Il tuo percorso nella Red Roc League.',
+                description: 'Il tuo percorso nella Red Roc League.',
               },
             ].map((feature) => (
               <button
@@ -704,7 +712,6 @@ function App() {
                 <feature.icon size={32} />
 
                 <h3>{feature.name}</h3>
-
                 <p>{feature.description}</p>
 
                 <span>
@@ -766,10 +773,7 @@ function App() {
               text: 'Vengono considerate soltanto le migliori settimane previste dal regolamento.',
             },
           ].map((rule) => (
-            <article
-              className="panel rule-card"
-              key={rule.title}
-            >
+            <article className="panel rule-card" key={rule.title}>
               <span>{rule.title}</span>
               <h3>{rule.value}</h3>
               <p>{rule.text}</p>
@@ -781,9 +785,7 @@ function App() {
   }
 
   function renderTV() {
-    const videos = calendar.filter(
-      (event) => event.youtube_url
-    )
+    const videos = calendar.filter((event) => event.youtube_url)
 
     return (
       <section className="content-section">
@@ -803,7 +805,9 @@ function App() {
         {videos.length === 0 ? (
           <div className="panel empty-state">
             <Youtube size={60} />
+
             <h3>Le prossime battaglie saranno in diretta</h3>
+
             <p>
               I collegamenti alle trasmissioni YouTube
               verranno pubblicati in questa sezione.
@@ -821,9 +825,7 @@ function App() {
               >
                 <Youtube size={40} />
                 <h3>{event.name}</h3>
-                <p>
-                  {formatDate(event.tournament_date)}
-                </p>
+                <p>{formatDate(event.tournament_date)}</p>
                 Guarda su YouTube
               </a>
             ))}
@@ -850,10 +852,15 @@ function App() {
 
         <div className="panel empty-state">
           <Flame size={65} />
+
           <span className="coming-soon">
             IN SVILUPPO
           </span>
-          <h3>La prossima evoluzione della Red Roc League</h3>
+
+          <h3>
+            La prossima evoluzione della Red Roc League
+          </h3>
+
           <p>{description}</p>
         </div>
       </section>
@@ -896,19 +903,16 @@ function App() {
               <strong>
                 RED ROC <span>LEAGUE</span>
               </strong>
+
               <small>OFFICIAL COMPETITIVE PLATFORM</small>
             </div>
           </button>
 
-          <nav
-            className={`navigation ${menuOpen ? 'open' : ''}`}
-          >
+          <nav className={`navigation ${menuOpen ? 'open' : ''}`}>
             {navigation.map((item) => (
               <button
                 key={item.id}
-                className={
-                  page === item.id ? 'active' : ''
-                }
+                className={page === item.id ? 'active' : ''}
                 onClick={() => navigate(item.id)}
               >
                 <item.icon size={17} />
@@ -942,11 +946,8 @@ function App() {
         {error && (
           <div className="error-banner">
             Errore di connessione: {error}
-            <button
-              onClick={() =>
-                setRefreshKey((key) => key + 1)
-              }
-            >
+
+            <button onClick={() => setRefreshKey((key) => key + 1)}>
               <RefreshCw size={16} />
               Riprova
             </button>
@@ -955,8 +956,7 @@ function App() {
 
         {page === 'home' && renderHome()}
 
-        {page === 'leaderboard' &&
-          renderLeaderboard()}
+        {page === 'leaderboard' && renderLeaderboard()}
 
         {page === 'tournaments' && renderCalendar()}
 
@@ -978,10 +978,22 @@ function App() {
       </main>
 
       <footer className="footer">
-        <img
-          src="/redroc-logo.png"
-          alt="Red Roc Team"
-        />
+
+        <div className="footer-logos">
+          <img
+            className="footer-redroc"
+            src="/redroc-logo.png"
+            alt="Red Roc Team"
+          />
+
+          <span className="footer-cross">×</span>
+
+          <img
+            className="footer-rocca"
+            src="/larocca-logo.png"
+            alt="La Rocca del Wargaming"
+          />
+        </div>
 
         <strong>RED ROC LEAGUE</strong>
 
@@ -1003,9 +1015,7 @@ function App() {
           <button
             aria-label="Aggiorna i dati"
             title="Aggiorna i dati"
-            onClick={() =>
-              setRefreshKey((key) => key + 1)
-            }
+            onClick={() => setRefreshKey((key) => key + 1)}
           >
             <RefreshCw size={14} />
           </button>
