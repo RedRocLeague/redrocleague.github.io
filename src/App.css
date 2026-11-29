@@ -458,15 +458,23 @@
   transform: rotate(180deg);
 }
 
+/* GRIGLIA LOGHI CON CENTRATURA OTTICA */
+
 .partnership-logos {
+  --partnership-cross-offset: 9px;
+
   display: grid;
   grid-template-columns:
     minmax(0, 1fr)
     auto
     minmax(0, 1fr);
+
   align-items: center;
   justify-content: center;
+
+  width: 100%;
   gap: clamp(12px, 2vw, 30px);
+
   position: relative;
 }
 
@@ -524,6 +532,7 @@
   position: absolute;
   inset: 5%;
   border-radius: 50%;
+
   background: radial-gradient(
     ellipse,
     #ffb34745 0%,
@@ -535,17 +544,25 @@
   animation: aura-pulse 5s ease-in-out infinite;
 }
 
-/* X LUMINOSA DELLA COLLABORAZIONE */
+/* =========================
+   X LUMINOSA - CORRETTA
+========================= */
 
 .partnership-cross {
   display: flex;
   align-items: center;
   justify-content: center;
+
   position: relative;
   z-index: 10;
+
+  /* Compensazione visiva degli anelli Red Roc */
+  transform: translateX(var(--partnership-cross-offset));
 }
 
 .partnership-cross span {
+  display: block;
+
   font-size: clamp(35px, 4vw, 65px);
   font-weight: 300;
   line-height: 1;
@@ -1537,7 +1554,8 @@
   }
 
   .partnership-logos {
-    gap: 12px;
+    --partnership-cross-offset: 8px;
+    gap: 14px;
   }
 }
 
@@ -1599,6 +1617,11 @@
     grid-row: 1;
     max-width: 650px;
     padding: 15px 0;
+  }
+
+  .partnership-logos {
+    --partnership-cross-offset: 8px;
+    gap: 15px;
   }
 
   .hero-content {
@@ -1683,8 +1706,17 @@
     width: 30px;
   }
 
+  /* DISTANZA LOGHI OTTIMIZZATA PER SMARTPHONE */
+
   .partnership-logos {
-    gap: 8px;
+    --partnership-cross-offset: 6px;
+
+    grid-template-columns:
+      minmax(0, 1fr)
+      auto
+      minmax(0, 1fr);
+
+    gap: 9px;
   }
 
   .partnership-cross span {
@@ -1790,6 +1822,17 @@
 
   .search-box input {
     width: 100%;
+  }
+}
+
+/* =========================
+   SMARTPHONE COMPATTI
+========================= */
+
+@media (max-width: 360px) {
+  .partnership-logos {
+    --partnership-cross-offset: 4px;
+    gap: 8px;
   }
 }
 

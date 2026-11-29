@@ -249,6 +249,10 @@ function App() {
   const seasonWeeks = season?.total_weeks ?? 10
   const countedWeeks = season?.counted_weeks ?? 8
 
+  // ==========================================
+  // CLASSIFICA GENERALE
+  // ==========================================
+
   function renderLeaderboard() {
     return (
       <section className="content-section">
@@ -294,6 +298,7 @@ function App() {
 
             <div className="search-box">
               <Search size={18} />
+
               <input
                 placeholder="Cerca giocatore..."
                 aria-label="Cerca giocatore"
@@ -379,6 +384,10 @@ function App() {
       </section>
     )
   }
+
+  // ==========================================
+  // CALENDARIO TORNEI
+  // ==========================================
 
   function renderCalendar() {
     return (
@@ -466,6 +475,10 @@ function App() {
     )
   }
 
+  // ==========================================
+  // HOMEPAGE
+  // ==========================================
+
   function renderHome() {
     return (
       <>
@@ -541,11 +554,15 @@ function App() {
 
             <div className="partnership-logos">
 
+              {/* LOGO RED ROC CON ANELLI ENERGETICI */}
+
               <div className="partner redroc-partner">
                 <div className="logo-aura" />
+
                 <div className="energy-ring ring-one" />
                 <div className="energy-ring ring-two" />
                 <div className="energy-ring ring-three" />
+
                 <div className="fire-orbit fire-orbit-one" />
                 <div className="fire-orbit fire-orbit-two" />
 
@@ -556,9 +573,16 @@ function App() {
                 />
               </div>
 
-              <div className="partnership-cross">
+              {/* X CON CENTRATURA OTTICA CORRETTA */}
+
+              <div
+                className="partnership-cross"
+                aria-hidden="true"
+              >
                 <span>×</span>
               </div>
+
+              {/* LOGO LA ROCCA CON AURA DORATA */}
 
               <div className="partner rocca-partner">
                 <div className="rocca-aura" />
@@ -584,6 +608,8 @@ function App() {
 
           </div>
         </section>
+
+        {/* STATISTICHE DELLA LEGA */}
 
         <section className="stats-grid">
           {[
@@ -617,6 +643,8 @@ function App() {
             </article>
           ))}
         </section>
+
+        {/* PROSSIMO TORNEO */}
 
         <section className="next-event panel">
           <div className="event-content">
@@ -665,6 +693,8 @@ function App() {
           </div>
         </section>
 
+        {/* COMPETITIVE HUB */}
+
         <section className="content-section">
           <div className="section-heading">
             <div className="eyebrow">
@@ -712,6 +742,7 @@ function App() {
                 <feature.icon size={32} />
 
                 <h3>{feature.name}</h3>
+
                 <p>{feature.description}</p>
 
                 <span>
@@ -725,6 +756,10 @@ function App() {
       </>
     )
   }
+
+  // ==========================================
+  // REGOLAMENTO
+  // ==========================================
 
   function renderRules() {
     return (
@@ -784,6 +819,10 @@ function App() {
     )
   }
 
+  // ==========================================
+  // RED ROC TV
+  // ==========================================
+
   function renderTV() {
     const videos = calendar.filter((event) => event.youtube_url)
 
@@ -835,6 +874,10 @@ function App() {
     )
   }
 
+  // ==========================================
+  // SEZIONI IN SVILUPPO
+  // ==========================================
+
   function renderComingSoon(
     title: string,
     description: string
@@ -866,6 +909,10 @@ function App() {
       </section>
     )
   }
+
+  // ==========================================
+  // STRUTTURA PRINCIPALE
+  // ==========================================
 
   return (
     <div className="app-shell">
@@ -947,7 +994,9 @@ function App() {
           <div className="error-banner">
             Errore di connessione: {error}
 
-            <button onClick={() => setRefreshKey((key) => key + 1)}>
+            <button
+              onClick={() => setRefreshKey((key) => key + 1)}
+            >
               <RefreshCw size={16} />
               Riprova
             </button>
@@ -977,8 +1026,9 @@ function App() {
           )}
       </main>
 
-      <footer className="footer">
+      {/* FOOTER */}
 
+      <footer className="footer">
         <div className="footer-logos">
           <img
             className="footer-redroc"
