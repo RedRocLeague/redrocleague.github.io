@@ -1,3 +1,4 @@
+import { copyLimit } from './deckRules'
 
 import type { Card, DeckCard } from '../types/cards'
 
@@ -72,9 +73,9 @@ export function parseDecklist(
   for (const entry of cards) {
     const card = cardsByCode.get(entry.card_code)!
 
-    if (entry.quantity > 4) {
+    if (entry.quantity > copyLimit(card)) {
       throw new Error(
-        `More than four copies: ${entry.card_code}`
+        `Copy limit exceeded (${copyLimit(card)}): ${entry.card_code}`
       )
     }
 
