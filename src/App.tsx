@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react'
+
 import {
   Flame,
   Trophy,
@@ -21,9 +22,20 @@ import {
   Crown,
   BookOpen,
   Handshake,
+  Layers,
 } from 'lucide-react'
+
 import { supabase } from './lib/supabase'
+import { useAuth } from './contexts/AuthContext'
+
+import DeckBuilder from './components/DeckBuilder'
+import PlayerArea from './components/PlayerArea'
+
 import './App.css'
+
+// ==========================================
+// RED ROC LEAGUE - TYPES
+// ==========================================
 
 type Season = {
   id: string
@@ -66,6 +78,7 @@ type Page =
   | 'home'
   | 'leaderboard'
   | 'tournaments'
+  | 'deckbuilder'
   | 'meta'
   | 'tv'
   | 'rules'
@@ -73,14 +86,51 @@ type Page =
 
 type RankingMode = 'full' | 'adjusted' | 'official'
 
+// ==========================================
+// NAVIGATION
+// ==========================================
+
 const navigation = [
-  { id: 'home', label: 'Home', icon: Flame },
-  { id: 'leaderboard', label: 'Classifica', icon: Trophy },
-  { id: 'tournaments', label: 'Tornei', icon: CalendarDays },
-  { id: 'meta', label: 'Meta Analytics', icon: ChartPie },
-  { id: 'tv', label: 'Red Roc TV', icon: Youtube },
-  { id: 'rules', label: 'Regolamento', icon: BookOpen },
+  {
+    id: 'home',
+    label: 'Home',
+    icon: Flame,
+  },
+  {
+    id: 'leaderboard',
+    label: 'Classifica',
+    icon: Trophy,
+  },
+  {
+    id: 'tournaments',
+    label: 'Tornei',
+    icon: CalendarDays,
+  },
+  {
+    id: 'deckbuilder',
+    label: 'Deck Builder',
+    icon: Layers,
+  },
+  {
+    id: 'meta',
+    label: 'Meta Analytics',
+    icon: ChartPie,
+  },
+  {
+    id: 'tv',
+    label: 'Red Roc TV',
+    icon: Youtube,
+  },
+  {
+    id: 'rules',
+    label: 'Regolamento',
+    icon: BookOpen,
+  },
 ] as const
+
+// ==========================================
+// ANIMATED PARTICLES
+// ==========================================
 
 const particles = Array.from({ length: 48 }, (_, i) => ({
   left: `${(i * 37.17) % 100}%`,
@@ -88,6 +138,10 @@ const particles = Array.from({ length: 48 }, (_, i) => ({
   duration: `${9 + (i % 11)}s`,
   size: `${2 + (i % 4)}px`,
 }))
+
+// ==========================================
+// DATE UTILITIES
+// ==========================================
 
 function formatDate(date: string) {
   return new Date(`${date}T12:00:00`).toLocaleDateString(
@@ -114,18 +168,55 @@ function todayInRome() {
   return `${get('year')}-${get('month')}-${get('day')}`
 }
 
+// ==========================================
+// MAIN APPLICATION
+// ==========================================
+
 function App() {
-  const [page, setPage] = useState<Page>('home')
+  // ==========================================
+  // AUTHENTICATION
+  // ==========================================
+
+  const { user, loading: authLoading } = useAuth()
+
+  const [page, setPage] = useState<Page>(() => {
+    return sessionStorage.getItem('redroc-auth-return') === 'account'
+      ? 'account'
+      : 'home'
+  })
+
+  useEffect(() => {
+    if (user) {
+      sessionStorage.removeItem('redroc-auth-return')
+    }
+  }, [user])
+
+  // ==========================================
+  // APPLICATION STATE
+  // ==========================================
+
   const [season, setSeason] = useState<Season | null>(null)
+
   const [calendar, setCalendar] = useState<Tournament[]>([])
+
   const [standings, setStandings] = useState<Standing[]>([])
+
   const [loading, setLoading] = useState(true)
+
   const [error, setError] = useState('')
+
   const [menuOpen, setMenuOpen] = useState(false)
+
   const [rankingMode, setRankingMode] =
     useState<RankingMode>('full')
+
   const [search, setSearch] = useState('')
+
   const [refreshKey, setRefreshKey] = useState(0)
+
+  // ==========================================
+  // SUPABASE DATA LOADING
+  // ==========================================
 
   useEffect(() => {
     let cancelled = false
@@ -135,15 +226,22 @@ function App() {
       setError('')
 
       try {
-        const { data: seasonData, error: seasonError } =
-          await supabase
-            .from('v_public_seasons')
-            .select('*')
-            .eq('is_active', true)
-            .single()
+        const {
+          data: seasonData,
+          error: seasonError,
+        } = await supabase
+          .from('v_public_seasons')
+          .select('*')
+          .eq('is_active', true)
+          .single()
 
-        if (seasonError) throw seasonError
-        if (!seasonData) throw new Error('Stagione non trovata')
+        if (seasonError) {
+          throw seasonError
+        }
+
+        if (!seasonData) {
+          throw new Error('Stagione non trovata')
+        }
 
         const [calendarResponse, standingsResponse] =
           await Promise.all([
@@ -159,23 +257,33 @@ function App() {
               .eq('season_id', seasonData.id),
           ])
 
-        if (calendarResponse.error)
+        if (calendarResponse.error) {
           throw calendarResponse.error
+        }
 
-        if (standingsResponse.error)
+        if (standingsResponse.error) {
           throw standingsResponse.error
+        }
 
-        if (cancelled) return
+        if (cancelled) {
+          return
+        }
 
         setSeason(seasonData as Season)
-        setCalendar(
+
+        const tournamentData =
           (calendarResponse.data ?? []) as Tournament[]
-        )
-        setStandings(
+
+        const rankingData =
           (standingsResponse.data ?? []) as Standing[]
-        )
+
+        setCalendar(tournamentData)
+        setStandings(rankingData)
+
       } catch (err) {
-        if (cancelled) return
+        if (cancelled) {
+          return
+        }
 
         setError(
           typeof err === 'object' &&
@@ -184,8 +292,11 @@ function App() {
             ? String(err.message)
             : 'Impossibile caricare i dati'
         )
+
       } finally {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) {
+          setLoading(false)
+        }
       }
     }
 
@@ -196,31 +307,51 @@ function App() {
     }
   }, [refreshKey])
 
+  // ==========================================
+  // PAGE NAVIGATION
+  // ==========================================
+
   function navigate(nextPage: Page) {
     setPage(nextPage)
     setMenuOpen(false)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth',
+    })
   }
 
-  function getPoints(player: Standing) {
-    if (rankingMode === 'adjusted')
-      return player.adjusted_points
+  // ==========================================
+  // RANKING ENGINE
+  // ==========================================
 
-    if (rankingMode === 'official')
+  function getPoints(player: Standing) {
+    if (rankingMode === 'adjusted') {
+      return player.adjusted_points
+    }
+
+    if (rankingMode === 'official') {
       return player.official_points
+    }
 
     return player.total_points
   }
 
   function getRank(player: Standing) {
-    if (rankingMode === 'adjusted')
+    if (rankingMode === 'adjusted') {
       return player.adjusted_rank
+    }
 
-    if (rankingMode === 'official')
+    if (rankingMode === 'official') {
       return player.official_rank
+    }
 
     return player.full_rank
   }
+
+  // ==========================================
+  // SEASON DATA
+  // ==========================================
 
   const nextTournament = calendar.find(
     (event) =>
@@ -247,15 +378,17 @@ function App() {
     )
 
   const seasonWeeks = season?.total_weeks ?? 10
+
   const countedWeeks = season?.counted_weeks ?? 8
 
   // ==========================================
-  // CLASSIFICA GENERALE
+  // LEADERBOARD
   // ==========================================
 
   function renderLeaderboard() {
     return (
       <section className="content-section">
+
         <div className="section-heading">
           <div className="eyebrow">
             <Trophy size={17} />
@@ -267,33 +400,44 @@ function App() {
           </h2>
 
           <p>
-            Segui la tua scalata verso la vetta della Red Roc League.
+            Segui la tua scalata verso la vetta
+            della Red Roc League.
           </p>
         </div>
 
         <div className="panel leaderboard-panel">
+
           <div className="table-toolbar">
+
             <div className="ranking-switch">
+
               <button
-                className={rankingMode === 'full' ? 'selected' : ''}
+                className={
+                  rankingMode === 'full' ? 'selected' : ''
+                }
                 onClick={() => setRankingMode('full')}
               >
                 Tutti i punti
               </button>
 
               <button
-                className={rankingMode === 'adjusted' ? 'selected' : ''}
+                className={
+                  rankingMode === 'adjusted' ? 'selected' : ''
+                }
                 onClick={() => setRankingMode('adjusted')}
               >
                 Scarta {seasonWeeks - countedWeeks} settimane
               </button>
 
               <button
-                className={rankingMode === 'official' ? 'selected' : ''}
+                className={
+                  rankingMode === 'official' ? 'selected' : ''
+                }
                 onClick={() => setRankingMode('official')}
               >
                 Ufficiale
               </button>
+
             </div>
 
             <div className="search-box">
@@ -303,9 +447,12 @@ function App() {
                 placeholder="Cerca giocatore..."
                 aria-label="Cerca giocatore"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(event) =>
+                  setSearch(event.target.value)
+                }
               />
             </div>
+
           </div>
 
           <p className="table-description">
@@ -317,7 +464,9 @@ function App() {
           </p>
 
           <div className="table-scroll">
+
             <table className="ranking-table">
+
               <thead>
                 <tr>
                   <th>POS.</th>
@@ -329,11 +478,18 @@ function App() {
               </thead>
 
               <tbody>
+
                 {filteredStandings.map((player) => (
                   <tr key={player.player_id}>
+
                     <td>
-                      <span className={`rank rank-${getRank(player)}`}>
-                        {getRank(player) === 1 && <Crown size={16} />}
+                      <span
+                        className={`rank rank-${getRank(player)}`}
+                      >
+                        {getRank(player) === 1 && (
+                          <Crown size={16} />
+                        )}
+
                         {getRank(player)}°
                       </span>
                     </td>
@@ -342,7 +498,9 @@ function App() {
                       {player.nickname}
                     </td>
 
-                    <td>{player.tournaments_played}</td>
+                    <td>
+                      {player.tournaments_played}
+                    </td>
 
                     <td>
                       {player.total_points - getPoints(player)}
@@ -351,14 +509,19 @@ function App() {
                     <td className="points">
                       {getPoints(player)}
                     </td>
+
                   </tr>
                 ))}
+
               </tbody>
+
             </table>
+
           </div>
 
           {filteredStandings.length === 0 && (
             <div className="empty-state">
+
               <Trophy size={48} />
 
               <h3>
@@ -378,21 +541,26 @@ function App() {
                     ? 'Prova a cercare un altro nickname.'
                     : 'La classifica verrà aggiornata dopo la pubblicazione dei primi risultati.'}
               </p>
+
             </div>
           )}
+
         </div>
+
       </section>
     )
   }
 
   // ==========================================
-  // CALENDARIO TORNEI
+  // TOURNAMENT CALENDAR
   // ==========================================
 
   function renderCalendar() {
     return (
       <section className="content-section">
+
         <div className="section-heading">
+
           <div className="eyebrow">
             <CalendarDays size={17} />
             Season schedule
@@ -403,22 +571,29 @@ function App() {
           </h2>
 
           <p>
-            Ogni settimana una nuova sfida. Ogni vittoria conta.
+            Ogni settimana una nuova sfida.
+            Ogni vittoria conta.
           </p>
+
         </div>
 
         <div className="calendar-grid">
+
           {calendar.map((event) => (
             <article
               className="panel tournament-card"
               key={event.tournament_id}
             >
+
               <div className="tournament-top">
+
                 <span className="week-tag">
                   WEEK {String(event.week_number).padStart(2, '0')}
                 </span>
 
-                <span className={`event-status ${event.status}`}>
+                <span
+                  className={`event-status ${event.status}`}
+                >
                   {event.status === 'completed'
                     ? 'Concluso'
                     : event.status === 'ongoing'
@@ -427,9 +602,13 @@ function App() {
                         ? 'Iscrizioni'
                         : 'Programmato'}
                 </span>
+
               </div>
 
-              <Swords className="tournament-icon" size={30} />
+              <Swords
+                className="tournament-icon"
+                size={30}
+              />
 
               <h3>
                 {event.tournament_type === 'tuesday'
@@ -447,12 +626,16 @@ function App() {
               </p>
 
               <div className="tournament-bottom">
+
                 <span>
                   <Zap size={16} />
+
                   Bonus +
+
                   {event.tournament_type === 'tuesday'
                     ? season?.tuesday_bonus ?? 2
                     : season?.saturday_bonus ?? 1}
+
                   {' '}PT
                 </span>
 
@@ -467,10 +650,14 @@ function App() {
                     Video
                   </a>
                 )}
+
               </div>
+
             </article>
           ))}
+
         </div>
+
       </section>
     )
   }
@@ -482,8 +669,11 @@ function App() {
   function renderHome() {
     return (
       <>
+
         <section className="hero">
+
           <div className="hero-content">
+
             <div className="hero-tag">
               <Flame size={17} />
               ONE PIECE CARD GAME
@@ -500,32 +690,81 @@ function App() {
             </h1>
 
             <p className="hero-motto">
-              UNLEASH YOUR FIRE.
+              COMPETE. CONQUER. WIN A CASE.
             </p>
 
             <p className="hero-description">
-              Dimostra il tuo valore. Affronta i migliori
-              giocatori, conquista la classifica e scrivi la
-              tua leggenda nella Red Roc League.
+              Challenge the best players, climb the standings
+              and compete for a full case of the upcoming
+              One Piece Card Game expansion.
+              Season Finale subject to minimum player attendance.
             </p>
 
             <div className="hero-actions">
+
+              {/* JOIN THE LEAGUE - GUESTS ONLY */}
+
+              {!user && !authLoading && (
+                <button
+                  className="button button-primary"
+                  onClick={() => navigate('account')}
+                >
+                  <Users size={19} />
+
+                  Join the Red Roc League
+
+                  <ChevronRight size={18} />
+                </button>
+              )}
+
+              {/* PLAYER AREA - AUTHENTICATED USERS */}
+
+              {user && (
+                <button
+                  className="button button-primary"
+                  onClick={() => navigate('account')}
+                >
+                  <Users size={19} />
+
+                  My Player Area
+
+                  <ChevronRight size={18} />
+                </button>
+              )}
+
+              {/* LEADERBOARD */}
+
               <button
-                className="button button-primary"
+                className="button button-outline"
                 onClick={() => navigate('leaderboard')}
               >
                 <Trophy size={19} />
+
                 Classifica generale
-                <ChevronRight size={18} />
               </button>
+
+              {/* TOURNAMENT CALENDAR */}
 
               <button
                 className="button button-outline"
                 onClick={() => navigate('tournaments')}
               >
                 <CalendarDays size={19} />
+
                 Calendario
               </button>
+
+              {/* DECK BUILDER */}
+
+              <button
+                className="button button-outline"
+                onClick={() => navigate('deckbuilder')}
+              >
+                <Layers size={19} />
+
+                Deck Builder
+              </button>
+
             </div>
 
             <div className="season-dates">
@@ -535,28 +774,33 @@ function App() {
                 ? `${formatDate(season.start_date)} — ${formatDate(season.end_date)}`
                 : 'Season 01'}
             </div>
+
           </div>
 
-          {/* PARTNERSHIP RED ROC X LA ROCCA */}
+          {/* OFFICIAL PARTNERSHIP */}
 
           <div className="hero-art">
 
             <div className="partnership-heading">
+
               <span className="partnership-line" />
 
               <span className="partnership-label">
                 <Handshake size={15} />
+
                 OFFICIAL PARTNERSHIP
               </span>
 
               <span className="partnership-line" />
+
             </div>
 
             <div className="partnership-logos">
 
-              {/* LOGO RED ROC CON ANELLI ENERGETICI */}
+              {/* RED ROC TEAM */}
 
               <div className="partner redroc-partner">
+
                 <div className="logo-aura" />
 
                 <div className="energy-ring ring-one" />
@@ -571,9 +815,10 @@ function App() {
                   src="/redroc-logo.png"
                   alt="Red Roc Team"
                 />
+
               </div>
 
-              {/* X CON CENTRATURA OTTICA CORRETTA */}
+              {/* PARTNERSHIP CROSS */}
 
               <div
                 className="partnership-cross"
@@ -582,9 +827,10 @@ function App() {
                 <span>×</span>
               </div>
 
-              {/* LOGO LA ROCCA CON AURA DORATA */}
+              {/* LA ROCCA DEL WARGAMING */}
 
               <div className="partner rocca-partner">
+
                 <div className="rocca-aura" />
 
                 <img
@@ -592,14 +838,21 @@ function App() {
                   src="/larocca-logo.png"
                   alt="La Rocca del Wargaming"
                 />
+
               </div>
 
             </div>
 
             <div className="partnership-caption">
+
               <strong>RED ROC TEAM</strong>
+
               <span>×</span>
-              <strong>LA ROCCA DEL WARGAMING</strong>
+
+              <strong>
+                LA ROCCA DEL WARGAMING
+              </strong>
+
             </div>
 
             <div className="partnership-subtitle">
@@ -607,11 +860,13 @@ function App() {
             </div>
 
           </div>
+
         </section>
 
-        {/* STATISTICHE DELLA LEGA */}
+        {/* LEAGUE STATISTICS */}
 
         <section className="stats-grid">
+
           {[
             {
               label: 'Settimane',
@@ -634,23 +889,34 @@ function App() {
               icon: Target,
             },
           ].map((stat) => (
-            <article className="panel stat-card" key={stat.label}>
+            <article
+              className="panel stat-card"
+              key={stat.label}
+            >
+
               <stat.icon size={25} />
 
               <span>{stat.label}</span>
 
-              <strong>{loading ? '—' : stat.value}</strong>
+              <strong>
+                {loading ? '—' : stat.value}
+              </strong>
+
             </article>
           ))}
+
         </section>
 
-        {/* PROSSIMO TORNEO */}
+        {/* NEXT TOURNAMENT */}
 
         <section className="next-event panel">
+
           <div className="event-content">
+
             <div className="eyebrow">
               <Flame size={17} />
-              Next battle
+
+              Next Tournament
             </div>
 
             <h2>
@@ -670,68 +936,95 @@ function App() {
             {nextTournament && (
               <p className="event-date">
                 <CalendarDays size={18} />
+
                 {formatDate(nextTournament.tournament_date)}
               </p>
             )}
 
             <p className="location">
               <MapPin size={17} />
+
               La Rocca del Wargaming
             </p>
+
           </div>
 
           <div className="next-event-right">
-            <Swords size={90} strokeWidth={1.1} />
+
+            <Swords
+              size={90}
+              strokeWidth={1.1}
+            />
 
             <button
               className="button button-primary"
               onClick={() => navigate('tournaments')}
             >
               Scopri i tornei
+
               <ChevronRight size={18} />
             </button>
+
           </div>
+
         </section>
 
         {/* COMPETITIVE HUB */}
 
         <section className="content-section">
+
           <div className="section-heading">
+
             <div className="eyebrow">
               <Zap size={17} />
+
               Red Roc ecosystem
             </div>
 
             <h2>
               THE <span>COMPETITIVE HUB</span>
             </h2>
+
           </div>
 
           <div className="feature-grid">
+
             {[
               {
                 id: 'leaderboard' as Page,
                 icon: Trophy,
                 name: 'LEADERBOARD',
-                description: 'La classifica generale della stagione.',
+                description:
+                  'La classifica generale della stagione.',
+              },
+              {
+                id: 'deckbuilder' as Page,
+                icon: Layers,
+                name: 'DECK BUILDER',
+                description:
+                  'Build, import, edit and manage your One Piece Card Game decks.',
               },
               {
                 id: 'meta' as Page,
                 icon: ChartPie,
                 name: 'META ANALYTICS',
-                description: 'Leader, decklist e analisi competitive.',
+                description:
+                  'Leader, decklist e analisi competitive.',
               },
               {
                 id: 'tv' as Page,
                 icon: Youtube,
                 name: 'RED ROC TV',
-                description: 'Dirette, replay e feature match.',
+                description:
+                  'Dirette, replay e feature match.',
               },
               {
                 id: 'account' as Page,
                 icon: Users,
                 name: 'PLAYER AREA',
-                description: 'Il tuo percorso nella Red Roc League.',
+                description: user
+                  ? 'Manage your player profile.'
+                  : 'Join the league and start your competitive journey.',
               },
             ].map((feature) => (
               <button
@@ -739,6 +1032,7 @@ function App() {
                 key={feature.id}
                 onClick={() => navigate(feature.id)}
               >
+
                 <feature.icon size={32} />
 
                 <h3>{feature.name}</h3>
@@ -747,74 +1041,99 @@ function App() {
 
                 <span>
                   Esplora
+
                   <ChevronRight size={17} />
                 </span>
+
               </button>
             ))}
+
           </div>
+
         </section>
+
       </>
     )
   }
 
   // ==========================================
-  // REGOLAMENTO
+  // LEAGUE RULES
   // ==========================================
 
   function renderRules() {
     return (
       <section className="content-section">
+
         <div className="section-heading">
+
           <div className="eyebrow">
             <Shield size={17} />
+
             Competitive rules
           </div>
 
           <h2>
             REGOLAMENTO <span>LEGA</span>
           </h2>
+
         </div>
 
         <div className="feature-grid">
+
           {[
             {
               title: 'Formato',
               value: `${seasonWeeks} settimane`,
-              text: 'Due appuntamenti settimanali, martedì e sabato.',
+              text:
+                'Due appuntamenti settimanali, martedì e sabato.',
             },
             {
               title: 'Vittoria',
               value: `${season?.points_per_win ?? 3} PT`,
-              text: 'Ogni vittoria contribuisce al punteggio del torneo.',
+              text:
+                'Ogni vittoria contribuisce al punteggio del torneo.',
             },
             {
               title: 'Martedì',
               value: `+${season?.tuesday_bonus ?? 2} PT`,
-              text: 'Bonus partecipazione al torneo del martedì.',
+              text:
+                'Bonus partecipazione al torneo del martedì.',
             },
             {
               title: 'Sabato',
               value: `+${season?.saturday_bonus ?? 1} PT`,
-              text: 'Bonus partecipazione al torneo del sabato.',
+              text:
+                'Bonus partecipazione al torneo del sabato.',
             },
             {
               title: 'Risultato settimanale',
               value: 'BEST RESULT',
-              text: 'Conta il miglior punteggio tra i due tornei della settimana.',
+              text:
+                'Conta il miglior punteggio tra i due tornei della settimana.',
             },
             {
               title: 'Classifica finale',
               value: `BEST ${countedWeeks}`,
-              text: 'Vengono considerate soltanto le migliori settimane previste dal regolamento.',
+              text:
+                'Vengono considerate soltanto le migliori settimane previste dal regolamento.',
             },
           ].map((rule) => (
-            <article className="panel rule-card" key={rule.title}>
+            <article
+              className="panel rule-card"
+              key={rule.title}
+            >
+
               <span>{rule.title}</span>
+
               <h3>{rule.value}</h3>
+
               <p>{rule.text}</p>
+
             </article>
           ))}
+
         </div>
+
       </section>
     )
   }
@@ -824,13 +1143,18 @@ function App() {
   // ==========================================
 
   function renderTV() {
-    const videos = calendar.filter((event) => event.youtube_url)
+    const videos = calendar.filter(
+      (event) => event.youtube_url
+    )
 
     return (
       <section className="content-section">
+
         <div className="section-heading">
+
           <div className="eyebrow">
             <Youtube size={17} />
+
             Official broadcasting
           </div>
 
@@ -838,22 +1162,33 @@ function App() {
             RED ROC <span>TV</span>
           </h2>
 
-          <p>Dirette e replay della competizione.</p>
+          <p>
+            Dirette e replay della competizione.
+          </p>
+
         </div>
 
         {videos.length === 0 ? (
+
           <div className="panel empty-state">
+
             <Youtube size={60} />
 
-            <h3>Le prossime battaglie saranno in diretta</h3>
+            <h3>
+              Le prossime battaglie saranno in diretta
+            </h3>
 
             <p>
               I collegamenti alle trasmissioni YouTube
               verranno pubblicati in questa sezione.
             </p>
+
           </div>
+
         ) : (
+
           <div className="feature-grid">
+
             {videos.map((event) => (
               <a
                 className="panel video-card"
@@ -862,20 +1197,30 @@ function App() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
+
                 <Youtube size={40} />
+
                 <h3>{event.name}</h3>
-                <p>{formatDate(event.tournament_date)}</p>
+
+                <p>
+                  {formatDate(event.tournament_date)}
+                </p>
+
                 Guarda su YouTube
+
               </a>
             ))}
+
           </div>
+
         )}
+
       </section>
     )
   }
 
   // ==========================================
-  // SEZIONI IN SVILUPPO
+  // COMING SOON
   // ==========================================
 
   function renderComingSoon(
@@ -884,16 +1229,21 @@ function App() {
   ) {
     return (
       <section className="content-section">
+
         <div className="section-heading">
+
           <div className="eyebrow">
             <Flame size={17} />
+
             Red Roc League
           </div>
 
           <h2>{title}</h2>
+
         </div>
 
         <div className="panel empty-state">
+
           <Flame size={65} />
 
           <span className="coming-soon">
@@ -901,25 +1251,37 @@ function App() {
           </span>
 
           <h3>
-            La prossima evoluzione della Red Roc League
+            La prossima evoluzione
+            della Red Roc League
           </h3>
 
           <p>{description}</p>
+
         </div>
+
       </section>
     )
   }
 
   // ==========================================
-  // STRUTTURA PRINCIPALE
+  // APPLICATION LAYOUT
   // ==========================================
 
   return (
     <div className="app-shell">
+
+      {/* AMBIENT LIGHTS */}
+
       <div className="ambient-light ambient-left" />
       <div className="ambient-light ambient-right" />
 
-      <div className="embers" aria-hidden="true">
+      {/* ANIMATED EMBERS */}
+
+      <div
+        className="embers"
+        aria-hidden="true"
+      >
+
         {particles.map((particle, i) => (
           <span
             key={i}
@@ -933,48 +1295,87 @@ function App() {
             }}
           />
         ))}
+
       </div>
 
+      {/* HEADER */}
+
       <header className="header">
+
         <div className="header-inner">
+
+          {/* RED ROC BRAND */}
+
           <button
             className="brand"
             onClick={() => navigate('home')}
           >
+
             <img
               src="/redroc-logo.png"
               alt="Red Roc Team"
             />
 
             <div className="brand-text">
+
               <strong>
                 RED ROC <span>LEAGUE</span>
               </strong>
 
-              <small>OFFICIAL COMPETITIVE PLATFORM</small>
+              <small>
+                OFFICIAL COMPETITIVE PLATFORM
+              </small>
+
             </div>
+
           </button>
 
-          <nav className={`navigation ${menuOpen ? 'open' : ''}`}>
+          {/* MAIN NAVIGATION */}
+
+          <nav
+            className={`navigation ${menuOpen ? 'open' : ''}`}
+          >
+
             {navigation.map((item) => (
               <button
                 key={item.id}
-                className={page === item.id ? 'active' : ''}
+                className={
+                  page === item.id ? 'active' : ''
+                }
                 onClick={() => navigate(item.id)}
               >
+
                 <item.icon size={17} />
+
                 {item.label}
+
               </button>
             ))}
+
           </nav>
+
+          {/* AUTHENTICATION / PLAYER AREA */}
 
           <button
             className="account-button"
             onClick={() => navigate('account')}
+            aria-label={user ? 'Player Area' : 'Join or Login'}
+            title={user ? 'Player Area' : 'Join or Login'}
           >
+
             <Users size={19} />
-            <span>Player Area</span>
+
+            <span>
+              {authLoading
+                ? 'Loading...'
+                : user
+                  ? 'Player Area'
+                  : 'Join / Login'}
+            </span>
+
           </button>
+
+          {/* MOBILE NAVIGATION */}
 
           <button
             className="mobile-menu"
@@ -982,36 +1383,60 @@ function App() {
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen(!menuOpen)}
           >
+
             {menuOpen ? <X /> : <Menu />}
+
           </button>
+
         </div>
 
         <div className="header-neon" />
+
       </header>
 
+      {/* MAIN CONTENT */}
+
       <main className="main-content">
+
+        {/* DATABASE ERROR */}
+
         {error && (
           <div className="error-banner">
+
             Errore di connessione: {error}
 
             <button
-              onClick={() => setRefreshKey((key) => key + 1)}
+              onClick={() =>
+                setRefreshKey((key) => key + 1)
+              }
             >
+
               <RefreshCw size={16} />
+
               Riprova
+
             </button>
+
           </div>
         )}
 
+        {/* HOME */}
+
         {page === 'home' && renderHome()}
+
+        {/* LEADERBOARD */}
 
         {page === 'leaderboard' && renderLeaderboard()}
 
+        {/* TOURNAMENT CALENDAR */}
+
         {page === 'tournaments' && renderCalendar()}
 
-        {page === 'rules' && renderRules()}
+        {/* DECK BUILDER */}
 
-        {page === 'tv' && renderTV()}
+        {page === 'deckbuilder' && <DeckBuilder />}
+
+        {/* META ANALYTICS */}
 
         {page === 'meta' &&
           renderComingSoon(
@@ -1019,40 +1444,74 @@ function App() {
             'Qui troverai i grafici dei leader, le decklist autorizzate e le statistiche del meta della lega.'
           )}
 
-        {page === 'account' &&
-          renderComingSoon(
-            'PLAYER AREA',
-            'La tua area personale con accesso, storico tornei, vittorie, sconfitte e statistiche per leader.'
-          )}
+        {/* RED ROC TV */}
+
+        {page === 'tv' && renderTV()}
+
+        {/* LEAGUE RULES */}
+
+        {page === 'rules' && renderRules()}
+
+        {/* PLAYER AREA */}
+
+        {page === 'account' && (
+          <PlayerArea
+            key={user?.id ?? 'guest'}
+            onOpenDeckBuilder={() =>
+              navigate('deckbuilder')
+            }
+            onOpenTournaments={() =>
+              navigate('tournaments')
+            }
+            onOpenLeaderboard={() =>
+              navigate('leaderboard')
+            }
+          />
+        )}
+
       </main>
 
       {/* FOOTER */}
 
       <footer className="footer">
+
         <div className="footer-logos">
+
           <img
             className="footer-redroc"
             src="/redroc-logo.png"
             alt="Red Roc Team"
           />
 
-          <span className="footer-cross">×</span>
+          <span className="footer-cross">
+            ×
+          </span>
 
           <img
             className="footer-rocca"
             src="/larocca-logo.png"
             alt="La Rocca del Wargaming"
           />
+
         </div>
 
-        <strong>RED ROC LEAGUE</strong>
+        <strong>
+          RED ROC LEAGUE
+        </strong>
 
-        <p>Red Roc Team × La Rocca del Wargaming</p>
+        <p>
+          Red Roc Team × La Rocca del Wargaming
+        </p>
 
         <div className="footer-status">
+
           <span
             className={`connection-dot ${
-              error ? 'offline' : loading ? 'pending' : ''
+              error
+                ? 'offline'
+                : loading
+                  ? 'pending'
+                  : ''
             }`}
           />
 
@@ -1065,17 +1524,27 @@ function App() {
           <button
             aria-label="Aggiorna i dati"
             title="Aggiorna i dati"
-            onClick={() => setRefreshKey((key) => key + 1)}
+            onClick={() =>
+              setRefreshKey((key) => key + 1)
+            }
           >
+
             <RefreshCw size={14} />
+
           </button>
+
         </div>
 
         <small>
+
           <Clock size={13} />
+
           SEASON 01 · 2026 / 2027
+
         </small>
+
       </footer>
+
     </div>
   )
 }
