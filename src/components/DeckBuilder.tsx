@@ -121,12 +121,25 @@ function signedImage(path: string): Promise<string> {
   return promise
 }
 
-function ReliableCardImage({ card, paths }: { card: Card; paths: string[] }) {
+function ReliableCardImage({ card, paths, lazy = false }: { card: Card; paths: string[]; lazy?: boolean }) {
+  const anchor = useRef<HTMLSpanElement>(null)
+  const [near, setNear] = useState(!lazy)
+  useEffect(() => {
+    if (!lazy || near) return
+    const node = anchor.current
+    if (!node || typeof IntersectionObserver === 'undefined') { setNear(true); return }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { setNear(true); observer.disconnect() }
+    }, { rootMargin: '250px' })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [lazy, near])
   const pathKey = JSON.stringify(paths)
   const [attempt, setAttempt] = useState(0)
   const [url, setUrl] = useState('')
   const [failed, setFailed] = useState(false)
   useEffect(() => {
+    if (!near) return
     let active = true
     const candidates = JSON.parse(pathKey) as string[]
     const path = candidates[Math.floor(attempt / 2)]
@@ -138,8 +151,9 @@ function ReliableCardImage({ card, paths }: { card: Card; paths: string[] }) {
       })
     }, attempt % 2 ? 350 : 0)
     return () => { active = false; window.clearTimeout(timer) }
-  }, [pathKey, attempt])
-  if (url && !failed) return <img src={url} alt={`${card.name} ${card.card_code}`} loading="eager" decoding="async" onError={() => {
+  }, [pathKey, attempt, near])
+  if (!near) return <span ref={anchor} className="db-image-placeholder db-image-deferred" aria-hidden="true"/>
+  if (url && !failed) return <img src={url} alt={`${card.name} ${card.card_code}`} loading={lazy ? "lazy" : "eager"} decoding="async" onError={() => {
     const path = paths[Math.floor(attempt / 2)]
     if (path) signedImages.delete(path)
     setUrl(''); setAttempt(n => n + 1)
@@ -200,6 +214,8 @@ function DeckEditor({ userId }: { userId: string | null }) {
   const [cost, setCost] = useState('')
   const [visibleCount, setVisibleCount] = useState(10)
 
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const tabsRef = useRef<HTMLDivElement>(null)
   const [mobileTab, setMobileTab] = useState<'cards' | 'deck'>('cards')
   const [showAll, setShowAll] = useState(false)
   const [power, setPower] = useState('')
@@ -233,6 +249,27 @@ function DeckEditor({ userId }: { userId: string | null }) {
   })
   const [leaderPrinting, setLeaderPrinting] = useState<string | undefined>()
   const [format, setFormat] = useState<'standard' | 'extended'>('standard')
+  useEffect(() => {
+    const header = document.querySelector<HTMLElement>('.header')
+    if (!header) return
+    const update = () => tabsRef.current?.style.setProperty('--db-sticky-top', `${header.offsetHeight}px`)
+    update()
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null
+    observer?.observe(header)
+    window.addEventListener('resize', update)
+    return () => { observer?.disconnect(); window.removeEventListener('resize', update) }
+  }, [loading])
+  function switchMobileTab(tab: 'cards' | 'deck') {
+    setMobileTab(tab)
+    const node = tabsRef.current
+    if (node && window.matchMedia('(max-width: 850px)').matches) {
+      const header = document.querySelector<HTMLElement>('.header')
+      const top = header?.offsetHeight ?? 0
+      if (node.getBoundingClientRect().top <= top + 2) {
+        window.requestAnimationFrame(() => { const layout = node.nextElementSibling; if (layout) window.scrollTo({ top: Math.max(0, window.scrollY + layout.getBoundingClientRect().top - top - node.offsetHeight - 12), behavior: 'auto' }) })
+      }
+    }
+  }
 
   useEffect(() => {
     if (!userId) return
@@ -328,6 +365,11 @@ function DeckEditor({ userId }: { userId: string | null }) {
   }, [deckCardKey])
   const hasAlt = (card: Card) => alternatePrintings(card, printingsByCard[card.card_code] ?? []).length > 0
 
+  const filterOptions = useMemo(() => ({
+    powers: [...new Set(catalog.map(c=>c.power).filter((v): v is number=>v!==null))].sort((a,b)=>a-b),
+    rarities: [...new Set(catalog.flatMap(c=>c.rarity?[c.rarity]:[]))].sort(),
+    archetypes: [...new Set(catalog.flatMap(c=>c.card_types ?? []))].sort(),
+  }), [catalog])
   const latestSet = expansions.filter(x => /^OP\d+$/.test(x)).sort((a,b) => Number(b.slice(2))-Number(a.slice(2)))[0]
   const hasFilters = Boolean(search.trim() || color || category || expansion || cost || power || counter || rarity || archetype)
   const filteredCards = useMemo(() => {
@@ -429,9 +471,9 @@ function DeckEditor({ userId }: { userId: string | null }) {
     return { card, paths, artwork: chosen?.printing_name ?? printingId }
   }
 
-  function renderImage(card: Card, printingId?: string, printing?: CardPrinting) {
+  function renderImage(card: Card, printingId?: string, printing?: CardPrinting, lazy = true) {
     const preview = imageDetails(card, printingId, printing)
-    return <ReliableCardImage key={JSON.stringify(preview.paths)} card={card} paths={preview.paths}/>
+    return <ReliableCardImage key={JSON.stringify(preview.paths)} card={card} paths={preview.paths} lazy={lazy}/>
   }
 
   function previewHandlers(card: Card, side: 'left' | 'right', printingId?: string, printing?: CardPrinting) {
@@ -760,9 +802,9 @@ function DeckEditor({ userId }: { userId: string | null }) {
         </div>
       )}
 
-      <div className="db-mobile-tabs" role="group" aria-label="Deck builder view">
-        <button aria-pressed={mobileTab === 'cards'} onClick={() => setMobileTab('cards')}>Cards</button>
-        <button aria-pressed={mobileTab === 'deck'} onClick={() => setMobileTab('deck')}>Deck · {totalCards}</button>
+      <div ref={tabsRef} className="db-mobile-tabs" role="group" aria-label="Deck builder view">
+        <button aria-pressed={mobileTab === 'cards'} onClick={() => switchMobileTab('cards')}>Cards</button>
+        <button aria-pressed={mobileTab === 'deck'} onClick={() => switchMobileTab('deck')}>Deck · {totalCards}/50</button>
       </div>
       <div className={`db-layout db-view-${mobileTab}`}>
         <div className="panel db-library">
@@ -784,7 +826,8 @@ function DeckEditor({ userId }: { userId: string | null }) {
             />
           </div>
 
-          <div className="db-filters">
+          <button type="button" className="db-mobile-filter-toggle" aria-expanded={filtersOpen} aria-controls="db-card-filters" onClick={() => setFiltersOpen(v => !v)}>{filtersOpen ? "Hide filters" : "Filters"}{hasFilters ? " · Active" : ""}</button>
+          <div id="db-card-filters" className={`db-filters ${filtersOpen ? "db-filters-open" : ""}`}>
             <select
               value={color}
               onChange={e => setColor(e.target.value)}
@@ -830,10 +873,10 @@ function DeckEditor({ userId }: { userId: string | null }) {
                 </select>
               </>
             )}
-            <select aria-label="Power" value={power} onChange={e=>setPower(e.target.value)}><option value="">All Power</option>{[...new Set(catalog.map(c=>c.power).filter((v): v is number=>v!==null))].sort((a,b)=>a-b).map(v=><option key={v} value={v}>{v}</option>)}</select>
+            <select aria-label="Power" value={power} onChange={e=>setPower(e.target.value)}><option value="">All Power</option>{filterOptions.powers.map(v=><option key={v} value={v}>{v}</option>)}</select>
             <select aria-label="Counter" value={counter} onChange={e=>setCounter(e.target.value)}><option value="">All Counter</option>{[0,1000,2000].map(v=><option key={v} value={v}>{v}</option>)}</select>
-            <select aria-label="Rarity" value={rarity} onChange={e=>setRarity(e.target.value)}><option value="">All Rarities</option>{[...new Set(catalog.flatMap(c=>c.rarity?[c.rarity]:[]))].sort().map(v=><option key={v}>{v}</option>)}</select>
-            <select aria-label="Archetype" value={archetype} onChange={e=>setArchetype(e.target.value)}><option value="">All Archetypes</option>{[...new Set(catalog.flatMap(c=>c.card_types ?? []))].sort().map(v=><option key={v}>{v}</option>)}</select>
+            <select aria-label="Rarity" value={rarity} onChange={e=>setRarity(e.target.value)}><option value="">All Rarities</option>{filterOptions.rarities.map(v=><option key={v}>{v}</option>)}</select>
+            <select aria-label="Archetype" value={archetype} onChange={e=>setArchetype(e.target.value)}><option value="">All Archetypes</option>{filterOptions.archetypes.map(v=><option key={v}>{v}</option>)}</select>
             <button className="button button-outline" onClick={resetFilters}>Clear filters</button>
           </div>
 
@@ -978,6 +1021,8 @@ function DeckEditor({ userId }: { userId: string | null }) {
               }} />
             </div>
 
+          <details className="db-mobile-analytics" open>
+          <summary>Deck statistics</summary>
           <div className="db-analytics">
             <h3>COST DISTRIBUTION</h3>
 
@@ -1009,6 +1054,7 @@ function DeckEditor({ userId }: { userId: string | null }) {
             </div>
           </div>
 
+            </details>
             <div className="db-real-deck-notice">
               <strong>AIUTACI A MIGLIORARE LA RED ROC LEAGUE</strong>
               <p>Inserisci esattamente le carte del tuo mazzo reale, comprese le versioni Alternate Art che utilizzi. Ci aiuterai a migliorare lo streaming e le statistiche di fine giornata. Grazie per la collaborazione! ❤️</p>

@@ -641,3 +641,167 @@
 .db-art-quantity label { display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-weight:700; }
 .db-art-quantity select { color:#fff; background:#211515; border:1px solid #90442e; border-radius:6px; padding:7px 12px; }
 .db-art-quantity p { margin:8px 0; font-size:.85rem; }
+
+/* V7: compact mobile editor and deferred image requests */
+.db-mobile-filter-toggle {display:none;}
+.db-mobile-analytics > summary {display:none;}
+.db-image-deferred {display:block;}
+@media (min-width:851px) {
+ .db-mobile-analytics:not([open]) > .db-analytics {display:grid;}
+}
+@media (max-width:850px) {
+ .deck-builder.content-section {padding-inline:10px; min-width:0;}
+ .db-mobile-tabs {z-index:30; margin-bottom:10px; border-radius:12px; box-shadow:0 5px 12px #0006;}
+ .db-mobile-tabs button {min-height:44px;border-radius:8px; padding:8px;}
+ .db-library,.db-current-deck {padding:10px; min-width:0;}
+ .db-library-header {margin-bottom:10px;}
+ .db-library-header h3 {font-size:14px;}
+ .db-search {padding:9px 10px;}
+ .db-search input,.db-filters select,.db-deck-picker input,.db-deck-picker select {font-size:16px;}
+ .db-mobile-filter-toggle {display:block;width:100%;min-height:42px;margin:8px 0 10px;background:#211515;border:1px solid #79352d;border-radius:7px;color:#ffb98d;font-weight:700;}
+ .db-filters {display:none;}
+ .db-filters.db-filters-open {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 12px;}
+ .db-filters select {width:100%;min-width:0;padding:8px 4px;}
+ .db-library .db-card-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 7px;}
+ .db-card-controls {gap:0;min-height:42px;}
+ .db-card-controls button,.db-stack .db-card-controls button {min-height:40px;flex:1;padding:4px 0;display:grid;place-items:center;}
+ .db-card-controls span {min-width:18px;text-align:center;}
+ .db-select-leader,.deck-builder .db-art-btn,.db-change-leader {min-height:36px;}
+ .db-deck-picker {grid-template-columns:minmax(0,1fr);}
+ .db-toolbar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+ .db-toolbar .button {min-height:40px;padding:7px 4px;justify-content:center;font-size:11px;}
+ .db-mobile-analytics > summary {display:list-item;cursor:pointer;padding:10px 0;color:#ffad79;font-weight:700;font-size:12px;}
+ .db-mobile-analytics:not([open]) {margin-bottom:8px;}
+ .db-analytics {margin-bottom:8px;}
+ .db-real-deck-notice {margin-top:8px;padding:9px;}
+ .db-deck-board {grid-template-columns:minmax(76px,25%) minmax(0,1fr);gap:8px;}
+ .db-main-column .db-visual-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 5px;}
+ .db-main-column .db-stack {padding-right:3px;}
+ .db-stack .db-card-controls {margin-top:8px;}
+ .db-stack .db-card-count {font-size:10px;}
+ .db-art-modal {max-height:90dvh;padding:10px;}
+}
+@media (max-width:380px) {
+ .db-main-column .db-visual-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+
+/* V7.1 — Red Roc visual polish; existing board layout unchanged */
+.deck-builder {
+  --db-control-border: #75403a;
+  --db-control-surface: #21191a;
+}
+.deck-builder .db-card-controls {
+  background: linear-gradient(180deg,#292022,#191415);
+  border: 1px solid #563332;
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+  box-shadow: inset 0 1px 0 #ffffff08, 0 2px 5px #0003;
+}
+.deck-builder .db-card-controls button {
+  flex: 1 1 0; min-width: 0; min-height: 30px;
+  border-radius: 7px; padding: 4px 0;
+  color: #ff8379; background: #ffffff08;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.deck-builder .db-card-controls button:last-child {
+  background: linear-gradient(150deg,#542321,#38201f);
+  color: #ffaaa0;
+}
+.deck-builder .db-card-controls span {
+  flex: 0 0 auto; min-width: 20px; padding: 0 2px;
+  font-size: 13px; font-variant-numeric: tabular-nums;
+  text-align: center; color: #fff;
+}
+.deck-builder .db-card-controls button:disabled {opacity:.32; background:transparent;}
+.deck-builder .db-art-btn {
+  border-color: #80503b; border-radius: 9px;
+  background: linear-gradient(155deg,#38251e,#24191a);
+  color:#ffd0a7; box-shadow:inset 0 1px 0 #ffffff0b;
+  font-weight:700; letter-spacing:.015em;
+}
+.deck-builder .db-change-leader {
+  background:linear-gradient(160deg,#292225,#1b1618);
+  border:1px solid #503737; border-radius:9px;
+  color:#e6d7d7; font-weight:600; line-height:1.25;
+}
+.deck-builder .db-card-count {
+  background:linear-gradient(145deg,#f13b32,#aa151b);
+  border:1px solid #ff8278; border-radius:8px;
+  padding:4px 7px; font-variant-numeric:tabular-nums;
+  box-shadow:0 3px 9px #0009; z-index:2;
+}
+.deck-builder .db-stack-image,.deck-builder .db-stack-image img,
+.deck-builder .db-card-image,.deck-builder .db-card-image img {border-radius:8px;}
+.deck-builder .db-real-deck-notice {
+  background:linear-gradient(115deg,#30201b,#1d1718);
+  border-color:#80503b; border-left-color:#ff813b; border-radius:11px;
+}
+.deck-builder .db-toolbar .button {border-radius:9px; line-height:1.25;}
+.deck-builder .db-deck-picker select,.deck-builder .db-deck-name,
+.deck-builder .db-format select,.deck-builder .db-search,
+.deck-builder .db-filters select {border-radius:9px;}
+.deck-builder .db-search:focus-within {border-color:#ff813b;}
+.deck-builder button:focus-visible,.deck-builder select:focus-visible,
+.deck-builder input:focus-visible {outline:2px solid #ffad79;outline-offset:2px;}
+@media (hover:hover) and (pointer:fine) {
+ .deck-builder .db-card-controls button:not(:disabled):hover {background:#79342d;color:white;}
+ .deck-builder .db-change-leader:hover {background:#39282a;border-color:#a85b4e;}
+}
+.deck-builder .db-card-controls button:not(:disabled):active,
+.deck-builder .db-art-btn:active,.deck-builder .db-change-leader:active {background:#71362b;color:white;transform:none;}
+@media (max-width:850px) {
+ .deck-builder .db-mobile-tabs {border-radius:16px;background:#21191b;border-color:#563332;padding:4px;}
+ .deck-builder .db-mobile-tabs button {border-radius:12px;color:#d9caca;}
+ .deck-builder .db-mobile-tabs button[aria-pressed=true] {background:linear-gradient(135deg,#d42125,#ff5430);color:white;box-shadow:0 2px 8px #0005;}
+ .deck-builder .db-card-controls {padding:2px;min-height:44px;}
+ .deck-builder .db-card-controls button {min-height:40px;}
+ .deck-builder .db-card-controls span {min-width:16px;padding:0;font-size:12px;}
+ .deck-builder .db-main-column .db-visual-grid {row-gap:16px;}
+ .deck-builder .db-art-btn,.deck-builder .db-change-leader {min-height:42px;font-size:11px;line-height:1.2;}
+ .deck-builder .db-leader-alt {gap:4px;padding:7px 3px;}
+ .deck-builder .db-card-count {padding:3px 5px;right:-3px;top:-4px;}
+ .deck-builder .db-real-deck-notice p {font-size:11px;line-height:1.5;}
+}
+@media (prefers-reduced-motion:reduce) {
+ .deck-builder .db-card-controls button,.deck-builder .db-art-btn {transition:none;}
+}
+
+/* V8 — mobile unified deck grid; desktop untouched */
+@media (max-width:850px) {
+ .deck-builder .db-deck-board {
+   --db-mobile-columns:4;
+   --db-mobile-gap:8px;
+   display:grid;
+   grid-template-columns:repeat(var(--db-mobile-columns),minmax(0,1fr));
+   gap:16px var(--db-mobile-gap);
+   position:relative;
+   padding-top:24px;
+   margin-top:18px;
+   align-items:start;
+ }
+ .deck-builder .db-deck-board .db-leader-column,
+ .deck-builder .db-deck-board .db-main-column,
+ .deck-builder .db-deck-board .db-main-column > .db-deck-section,
+ .deck-builder .db-deck-board .db-visual-grid {display:contents;}
+ .deck-builder .db-deck-board .db-deck-section > h3 {
+   position:absolute;top:0;left:0;margin:0;font-size:10px;line-height:16px;
+ }
+ .deck-builder .db-deck-board .db-main-column .db-deck-section > h3 {
+   left:calc((100% + var(--db-mobile-gap)) / var(--db-mobile-columns));
+ }
+ .deck-builder .db-deck-board > p {grid-column:1/-1;margin:0;}
+ .deck-builder .db-deck-board .db-stack {min-width:0;width:100%;box-sizing:border-box;padding:0 5px 0 0;}
+ .deck-builder .db-deck-board .db-stack-image {width:100%;aspect-ratio:5/7;}
+ .deck-builder .db-deck-board .db-card-controls {margin-top:13px;padding:1px;gap:0;min-height:40px;}
+ .deck-builder .db-deck-board .db-card-controls button {min-width:0;min-height:38px;padding:0;}
+ .deck-builder .db-deck-board .db-card-controls span {min-width:13px;font-size:11px;}
+ .deck-builder .db-deck-board .db-art-btn,
+ .deck-builder .db-deck-board .db-change-leader {min-height:36px;font-size:10px;padding:5px 2px;margin-top:6px;gap:3px;overflow-wrap:anywhere;}
+ .deck-builder .db-deck-board .db-leader-alt {min-height:40px;margin-top:13px;flex-wrap:wrap;}
+ .deck-builder .db-deck-board .db-card-count {font-size:10px;padding:3px 4px;}
+ .deck-builder .db-deck-board .db-stack-image img {object-fit:contain;}
+}
+@media (max-width:380px) {
+ .deck-builder .db-deck-board {--db-mobile-columns:3;}
+}
