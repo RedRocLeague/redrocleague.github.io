@@ -32,6 +32,7 @@ import {
   exportDecklist,
 } from '../lib/deckParser'
 
+import { copyLimit, copyArt, withCopyArt, artGroups, changeArt } from '../lib/deckRules'
 import '../styles/DeckBuilder.css'
 
 const STORAGE_KEY = 'redroc-saved-decks-v1'
@@ -206,6 +207,8 @@ function DeckEditor({ userId }: { userId: string | null }) {
   const [rarity, setRarity] = useState('')
   const [archetype, setArchetype] = useState('')
   const [artCard, setArtCard] = useState<Card | null>(null)
+  const [artFrom, setArtFrom] = useState<string | null>(null)
+  const [artCount, setArtCount] = useState(1)
   const [artOptions, setArtOptions] = useState<CardPrinting[]>([])
   const [artPaths, setArtPaths] = useState<Record<string, string[]>>({})
   const [artLoading, setArtLoading] = useState(false)
@@ -392,7 +395,7 @@ function DeckEditor({ userId }: { userId: string | null }) {
   const resetFilters = () => { setSearch(''); setColor(''); setCategory(''); setExpansion(''); setCost(''); setPower(''); setCounter(''); setRarity(''); setArchetype(''); setShowAll(false) }
   useEffect(() => { setVisibleCount(hasFilters || showAll ? 30 : 10) }, [leader, search, color, category, expansion, cost, power, counter, rarity, archetype, hasFilters, showAll])
 
-  const printingIds = useMemo(() => [...new Set([leaderPrinting, ...deck.map(d => d.printing_id)].filter((p): p is string => Boolean(p)))].sort(), [leaderPrinting, deck])
+  const printingIds = useMemo(() => [...new Set([leaderPrinting, ...deck.flatMap(copyArt)].filter((p): p is string => Boolean(p)))].sort(), [leaderPrinting, deck])
   const printingKey = JSON.stringify(printingIds)
   useEffect(() => {
     const ids = JSON.parse(printingKey) as string[]
@@ -460,7 +463,7 @@ function DeckEditor({ userId }: { userId: string | null }) {
     setNotice('')
   }
 
-  function addCard(card: Card) {
+  function addCard(card: Card, artwork?: string | null) {
     if (card.category.toLowerCase() === 'leader') {
       chooseLeader(card)
       return
@@ -484,14 +487,14 @@ function DeckEditor({ userId }: { userId: string | null }) {
         item => item.card_code === card.card_code
       )
 
-      if (entry && entry.quantity >= 4) {
+      if (entry && entry.quantity >= copyLimit(card)) {
         return previous
       }
 
       if (entry) {
         return previous.map(item =>
           item.card_code === card.card_code
-            ? { ...item, quantity: item.quantity + 1 }
+            ? withCopyArt(item, [...copyArt(item), artwork === undefined ? (copyArt(item)[0] ?? null) : artwork])
             : item
         )
       }
@@ -501,21 +504,36 @@ function DeckEditor({ userId }: { userId: string | null }) {
         {
           card_code: card.card_code,
           quantity: 1,
+          ...(artwork ? {printing_id:artwork} : {}),
         },
       ]
     })
   }
 
-  function removeCard(code: string) {
-    setDeck(previous =>
-      previous
-        .map(entry =>
-          entry.card_code === code
-            ? { ...entry, quantity: entry.quantity - 1 }
-            : entry
-        )
-        .filter(entry => entry.quantity > 0)
-    )
+  function removeCard(code: string, artwork?: string | null) {
+    setDeck(previous => previous.map(entry => {
+      if (entry.card_code !== code) return entry
+      const arts = copyArt(entry)
+      const index = artwork === undefined ? arts.length - 1 : arts.lastIndexOf(artwork)
+      if (index < 0) return entry
+      arts.splice(index, 1)
+      return withCopyArt(entry, arts)
+    }).filter(entry => entry.quantity > 0))
+  }
+
+  function openArtwork(card: Card, from: string | null = null) {
+    setArtFrom(from)
+    setArtCount(1)
+    setArtCard(card)
+  }
+
+  function selectArtwork(printingId?: string) {
+    if (!artCard) return
+    if (artCard.card_code === leader) setLeaderPrinting(printingId)
+    else setDeck(prev => prev.map(entry => entry.card_code === artCard.card_code
+      ? changeArt(entry, artFrom, printingId ?? null, artCount) : entry))
+    setArtCard(null)
+    setHoverCard(null)
   }
 
   async function saveDeck(asNew = false) {
@@ -861,7 +879,7 @@ function DeckEditor({ userId }: { userId: string | null }) {
 
                       <button
                         onClick={() => addCard(card)}
-                        disabled={quantity >= 4 || totalCards >= 50}
+                        disabled={quantity >= copyLimit(card) || totalCards >= 50}
                       >
                         <Plus size={16} />
                       </button>
@@ -997,14 +1015,14 @@ function DeckEditor({ userId }: { userId: string | null }) {
             </div>
             <div className="db-deck-board">
             {selectedLeader ? (
-              <div className="db-deck-section db-leader-column"><h3>LEADER</h3><div className="db-visual-grid"><article className="db-stack"><button type="button" className="db-stack-image db-preview-button" aria-label={`Ingrandisci ${selectedLeader.name}`} {...previewHandlers(selectedLeader, 'left', leaderPrinting)}>{renderImage(selectedLeader, leaderPrinting)}</button>{<button className="db-art-btn db-leader-alt" onClick={()=>setArtCard(selectedLeader)}><Images size={15}/> Choose Alt Version</button>}<button className="db-change-leader" onClick={()=>{ if(deck.length && !window.confirm('Clear deck and change Leader?')) return; setLeader(''); setLeaderPrinting(undefined); setDeck([]); resetFilters(); setMobileTab('cards') }}>Change Leader</button></article></div></div>
+              <div className="db-deck-section db-leader-column"><h3>LEADER</h3><div className="db-visual-grid"><article className="db-stack"><button type="button" className="db-stack-image db-preview-button" aria-label={`Ingrandisci ${selectedLeader.name}`} {...previewHandlers(selectedLeader, 'left', leaderPrinting)}>{renderImage(selectedLeader, leaderPrinting)}</button>{<button className="db-art-btn db-leader-alt" onClick={()=>openArtwork(selectedLeader)}><Images size={15}/> Choose Alt Version</button>}<button className="db-change-leader" onClick={()=>{ if(deck.length && !window.confirm('Clear deck and change Leader?')) return; setLeader(''); setLeaderPrinting(undefined); setDeck([]); resetFilters(); setMobileTab('cards') }}>Change Leader</button></article></div></div>
             ) : <p>Select your Leader to begin.</p>}
             <div className="db-main-column">
             <div className="db-deck-section"><h3>MAIN DECK · {totalCards}</h3><div className="db-visual-grid">
             {['Character','Event','Stage','Other'].flatMap(type=>{
               const entries=deck.filter(e=>{const cat=cardsByCode.get(e.card_code)?.category.toLowerCase(); return type==='Other' ? !['character','event','stage'].includes(cat ?? '') : cat===type.toLowerCase()}).sort((a,b)=>(cardsByCode.get(a.card_code)?.cost ?? 0)-(cardsByCode.get(b.card_code)?.cost ?? 0)||a.card_code.localeCompare(b.card_code))
               if (!entries.length) return []
-              return entries.map(entry=>{const card=cardsByCode.get(entry.card_code); if(!card) return <div key={entry.card_code}>{entry.card_code} ×{entry.quantity}</div>; return <article className="db-stack" key={entry.card_code}><button type="button" className="db-stack-image db-preview-button" aria-label={`Ingrandisci ${card.name}`} {...previewHandlers(card, 'left', entry.printing_id)} style={{boxShadow: Array.from({length:entry.quantity-1},(_,i)=>`${(i+1)*3}px ${(i+1)*4}px 0 #281c1c, ${(i+1)*3+1}px ${(i+1)*4+1}px 0 #634444`).join(', ') || 'none'}}>{renderImage(card,entry.printing_id)}<span className="db-card-count">×{entry.quantity}</span></button><div className="db-card-controls"><button aria-label="Remove copy" onClick={()=>removeCard(entry.card_code)}><Minus size={14}/></button><span>{entry.quantity}</span><button aria-label="Add copy" disabled={entry.quantity>=4||totalCards>=50} onClick={()=>addCard(card)}><Plus size={14}/></button></div>{hasAlt(card) && <button className="db-art-btn db-card-alt" aria-label={`Choose alternate version of ${card.name}`} onClick={()=>setArtCard(card)}><Images size={13}/> ALT</button>}</article>})
+              return entries.flatMap(artGroups).map(entry=>{const card=cardsByCode.get(entry.card_code); if(!card) return <div key={`${entry.card_code}:${entry.printing_id ?? "default"}`}>{entry.card_code} ×{entry.quantity}</div>; return <article className="db-stack" key={`${entry.card_code}:${entry.printing_id ?? "default"}`}><button type="button" className="db-stack-image db-preview-button" aria-label={`Ingrandisci ${card.name}`} {...previewHandlers(card, 'left', entry.printing_id)} style={{boxShadow: Array.from({length:Math.min(entry.quantity-1,3)},(_,i)=>`${(i+1)*3}px ${(i+1)*4}px 0 #281c1c, ${(i+1)*3+1}px ${(i+1)*4+1}px 0 #634444`).join(', ') || 'none'}}>{renderImage(card,entry.printing_id)}<span className="db-card-count">×{entry.quantity}</span></button><div className="db-card-controls"><button aria-label="Remove copy" onClick={()=>removeCard(entry.card_code, entry.printing_id ?? null)}><Minus size={14}/></button><span>{entry.quantity}</span><button aria-label="Add copy" disabled={(deck.find(e=>e.card_code===entry.card_code)?.quantity ?? 0)>=copyLimit(card)||totalCards>=50} onClick={()=>addCard(card, entry.printing_id ?? null)}><Plus size={14}/></button></div>{hasAlt(card) && <button className="db-art-btn db-card-alt" aria-label={`Choose alternate version of ${card.name}`} onClick={()=>openArtwork(card, entry.printing_id ?? null)}><Images size={13}/> ALT</button>}</article>})
             })}
             </div></div>
 
@@ -1068,17 +1086,17 @@ function DeckEditor({ userId }: { userId: string | null }) {
       {artCard && <div className="db-art-overlay" onClick={()=>setArtCard(null)}>
         <section role="dialog" aria-modal="true" aria-label="Choose artwork" className="panel db-art-modal" onClick={e=>e.stopPropagation()}>
           <div className="db-library-header"><h3>{artCard.name} · Choose Alt Version</h3><button className="button button-outline" onClick={()=>setArtCard(null)}>Close</button></div>
-          <p>Choose one artwork for all copies of this card.</p>
+          {artCard.card_code === leader ? <p>Scegli la versione del Leader.</p> : <div className="db-art-quantity"><label>Copie da modificare <select value={artCount} onChange={e=>setArtCount(Number(e.target.value))}>{Array.from({length: (deck.find(e=>e.card_code===artCard.card_code) ? copyArt(deck.find(e=>e.card_code===artCard.card_code)!).filter(id=>id===artFrom).length : 0)},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}</select></label><p>Seleziona la nuova versione: le altre copie rimarranno invariate.</p></div>}
           {artLoading && <p>Loading artworks...</p>}{artError && <p>{artError}</p>}
           {!artLoading && !artError && !alternatePrintings(artCard, artOptions).length && <p>No alternate artwork with an available storage path is currently registered for this card.</p>}
           <div className="db-card-grid">
             <div className="db-art-choice db-art-choice-view">
               <button type="button" className="db-card-image" aria-label={`Ingrandisci ${artCard.name} Default`} {...previewHandlers(artCard, 'right')}>{renderImage(artCard)}</button>
-              <button type="button" className="db-select-leader" onClick={()=>{if(artCard.card_code===leader)setLeaderPrinting(undefined);else setDeck(prev=>prev.map(e=>e.card_code===artCard.card_code?{...e,printing_id:undefined}:e));setArtCard(null);setHoverCard(null)}}>Select Default</button>
+              <button type="button" className="db-select-leader" onClick={()=>{selectArtwork()}}>Select Default</button>
             </div>
             {alternatePrintings(artCard, artOptions).map(p=><div className="db-art-choice db-art-choice-view" key={p.printing_id}>
               <button type="button" className="db-card-image" aria-label={`Ingrandisci ${artCard.name} ${p.printing_name || p.printing_id}`} {...previewHandlers(artCard, 'right', undefined, p)}>{renderImage(artCard,undefined,p)}</button>
-              <button type="button" className="db-select-leader" onClick={()=>{const paths=[p.thumbnail_storage_path,p.image_storage_path].filter((v): v is string=>Boolean(v));if(paths.length)setArtPaths(prev=>({...prev,[p.printing_id]:paths}));if(artCard.card_code===leader)setLeaderPrinting(p.printing_id);else setDeck(prev=>prev.map(e=>e.card_code===artCard.card_code?{...e,printing_id:p.printing_id}:e));setArtCard(null);setHoverCard(null)}}>Select {p.printing_name||p.artwork_type}</button>
+              <button type="button" className="db-select-leader" onClick={()=>{const paths=[p.thumbnail_storage_path,p.image_storage_path].filter((v): v is string=>Boolean(v));if(paths.length)setArtPaths(prev=>({...prev,[p.printing_id]:paths}));selectArtwork(p.printing_id)}}>Select {p.printing_name||p.artwork_type}</button>
             </div>)}
           </div>
         </section>

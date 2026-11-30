@@ -14,6 +14,7 @@ export type Card = {
   attributes?: string[] | null
   block_number?: number | null
   effect?: string | null
+  deck_copy_limit?: number | null
   image_storage_path: string | null
   thumbnail_storage_path: string | null
 }
@@ -32,6 +33,7 @@ export type DeckCard = {
   card_code: string
   quantity: number
   printing_id?: string
+  copy_printing_ids?: (string | null)[]
 }
 
 export type SavedDeck = {

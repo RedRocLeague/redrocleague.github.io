@@ -635,3 +635,9 @@
 .db-art-choice-view {cursor:default; display:flex; flex-direction:column; gap:7px;}
 .db-art-choice-view .db-select-leader {overflow-wrap:anywhere;}
 .db-hover-preview {z-index:10001;}
+
+/* V6: artwork selection for one or more copies */
+.db-art-quantity { margin: 12px 0; }
+.db-art-quantity label { display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-weight:700; }
+.db-art-quantity select { color:#fff; background:#211515; border:1px solid #90442e; border-radius:6px; padding:7px 12px; }
+.db-art-quantity p { margin:8px 0; font-size:.85rem; }
