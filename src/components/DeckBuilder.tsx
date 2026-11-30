@@ -602,19 +602,35 @@ function DeckEditor({ userId }: { userId: string | null }) {
 
   async function migrateLocalDecks() {
     if (!userId || !cloudReady || saving || !localDecks.length) return
-    if (!window.confirm('Import these browser-local decks into your current account? Continue only if they belong to you.')) return
+    if (!window.confirm('Import these browser-local decks into your current account and remove their local copies after successful import? Continue only if they belong to you.')) return
     setSaving(true)
     let count = 0
     try {
       for (const local of localDecks) {
         const saved = await writeDeck(userId, local, false, true)
         setSavedDecks(previous => [saved, ...previous.filter(d => d.id !== saved.id)])
+        // Remove only the exact local snapshot confirmed by the cloud write
+        // (or an existing cloud deck with the same ID in this account).
+        // Re-read storage so unrelated entries are never discarded.
+        const raw = localStorage.getItem(STORAGE_KEY)
+        if (raw !== null) {
+          const current: unknown = JSON.parse(raw)
+          if (!Array.isArray(current)) throw new Error('Unexpected local deck storage format; no local data removed.')
+          const remaining = current.filter(entry => JSON.stringify(entry) !== JSON.stringify(local))
+          if (remaining.length !== current.length) {
+            if (remaining.length === 0) localStorage.removeItem(STORAGE_KEY)
+            else localStorage.setItem(STORAGE_KEY, JSON.stringify(remaining))
+          }
+          if (remaining.some(entry => entry && entry.id === local.id)) {
+            throw new Error('A local deck changed during import; its local copy was retained.')
+          }
+        }
+        setLocalDecks(previous => previous.filter(d => d.id !== local.id))
         count++
       }
-      setLocalDecks([])
-      setNotice(`${count} local decks imported online. Original browser data retained as backup.`)
+      setNotice(`${count} local decks imported online and removed from this browser.`)
     } catch (err) {
-      setNotice(`Imported ${count} decks. Migration stopped: ${err instanceof Error ? err.message : String(err)}. You can retry safely.`)
+      setNotice(`Completed ${count} local deck transfers. Migration stopped: ${err instanceof Error ? err.message : String(err)}. Unfinished local decks were retained; you can retry safely.`)
     } finally { setSaving(false) }
   }
 
