@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 
 import {
@@ -23,6 +22,8 @@ import {
   BookOpen,
   Handshake,
   Layers,
+  MessageCircle,
+  Radio,
 } from 'lucide-react'
 
 import { supabase } from './lib/supabase'
@@ -31,7 +32,24 @@ import { useAuth } from './contexts/AuthContext'
 import DeckBuilder from './components/DeckBuilder'
 import PlayerArea from './components/PlayerArea'
 
+import TournamentCalendar from './components/TournamentCalendar'
+import SeasonFinale from './components/SeasonFinale'
+import {
+  officialLinks,
+  loadTournamentPlatform,
+  getNextTournament,
+  getTournamentTitle,
+  tournamentStatuses,
+  formatTournamentTime,
+} from './lib/tournamentService'
+import type {
+  Tournament,
+  LeagueSettings,
+  SeasonFinaleData,
+} from './lib/tournamentService'
+
 import './App.css'
+import './styles/Tournaments.css'
 
 // ==========================================
 // RED ROC LEAGUE - TYPES
@@ -47,17 +65,6 @@ type Season = {
   points_per_win: number
   tuesday_bonus: number
   saturday_bonus: number
-}
-
-type Tournament = {
-  season_id: string
-  tournament_id: string
-  week_number: number
-  name: string
-  tournament_date: string
-  tournament_type: string
-  status: string
-  youtube_url: string | null
 }
 
 type Standing = {
@@ -154,20 +161,6 @@ function formatDate(date: string) {
   )
 }
 
-function todayInRome() {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Rome',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date())
-
-  const get = (type: string) =>
-    parts.find((part) => part.type === type)?.value ?? ''
-
-  return `${get('year')}-${get('month')}-${get('day')}`
-}
-
 // ==========================================
 // MAIN APPLICATION
 // ==========================================
@@ -197,6 +190,11 @@ function App() {
 
   const [season, setSeason] = useState<Season | null>(null)
 
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null)
+  const [showSeasonFinale, setShowSeasonFinale] = useState(false)
+  const [leagueSettings, setLeagueSettings] = useState<LeagueSettings>(officialLinks)
+  const [seasonFinale, setSeasonFinale] = useState<SeasonFinaleData | null>(null)
+
   const [calendar, setCalendar] = useState<Tournament[]>([])
 
   const [standings, setStandings] = useState<Standing[]>([])
@@ -221,8 +219,8 @@ function App() {
   useEffect(() => {
     let cancelled = false
 
-    async function loadData() {
-      setLoading(true)
+    async function loadData(background = false) {
+      if (!background) setLoading(true)
       setError('')
 
       try {
@@ -243,42 +241,17 @@ function App() {
           throw new Error('Stagione non trovata')
         }
 
-        const [calendarResponse, standingsResponse] =
-          await Promise.all([
-            supabase
-              .from('v_public_calendar')
-              .select('*')
-              .eq('season_id', seasonData.id)
-              .order('tournament_date'),
-
-            supabase
-              .from('v_public_standings')
-              .select('*')
-              .eq('season_id', seasonData.id),
-          ])
-
-        if (calendarResponse.error) {
-          throw calendarResponse.error
-        }
-
-        if (standingsResponse.error) {
-          throw standingsResponse.error
-        }
-
-        if (cancelled) {
-          return
-        }
-
+        const [platform, standingsResponse] = await Promise.all([
+          loadTournamentPlatform(seasonData.id),
+          supabase.from('v_public_standings').select('*').eq('season_id', seasonData.id),
+        ])
+        if (standingsResponse.error) throw standingsResponse.error
+        if (cancelled) return
         setSeason(seasonData as Season)
-
-        const tournamentData =
-          (calendarResponse.data ?? []) as Tournament[]
-
-        const rankingData =
-          (standingsResponse.data ?? []) as Standing[]
-
-        setCalendar(tournamentData)
-        setStandings(rankingData)
+        setCalendar(platform.tournaments)
+        setLeagueSettings(platform.settings)
+        setSeasonFinale(platform.finale)
+        setStandings((standingsResponse.data ?? []) as Standing[])
 
       } catch (err) {
         if (cancelled) {
@@ -301,9 +274,11 @@ function App() {
     }
 
     void loadData()
+    const timer = window.setInterval(() => { void loadData(true) }, 30000)
 
     return () => {
       cancelled = true
+      window.clearInterval(timer)
     }
   }, [refreshKey])
 
@@ -312,6 +287,8 @@ function App() {
   // ==========================================
 
   function navigate(nextPage: Page) {
+    setSelectedEventId(null)
+    setShowSeasonFinale(false)
     setPage(nextPage)
     setMenuOpen(false)
 
@@ -319,6 +296,16 @@ function App() {
       top: 0,
       behavior: 'smooth',
     })
+  }
+
+  function openNextTournament(id: string) {
+    navigate('tournaments')
+    setSelectedEventId(id)
+  }
+
+  function openSeasonFinale() {
+    navigate('tournaments')
+    setShowSeasonFinale(true)
   }
 
   // ==========================================
@@ -353,13 +340,7 @@ function App() {
   // SEASON DATA
   // ==========================================
 
-  const nextTournament = calendar.find(
-    (event) =>
-      event.tournament_date >= todayInRome() &&
-      ['scheduled', 'registration', 'ongoing'].includes(
-        event.status
-      )
-  )
+  const nextTournament = getNextTournament(calendar)
 
   const completedTournaments = calendar.filter(
     (event) => event.status === 'completed'
@@ -556,109 +537,25 @@ function App() {
   // ==========================================
 
   function renderCalendar() {
-    return (
-      <section className="content-section">
-
-        <div className="section-heading">
-
-          <div className="eyebrow">
-            <CalendarDays size={17} />
-            Season schedule
+    if (!season) {
+      return (
+        <section className="content-section">
+          <div className="panel empty-state">
+            <CalendarDays size={45} />
+            <h3>{loading ? 'Caricamento calendario...' : 'Calendario non disponibile'}</h3>
           </div>
-
-          <h2>
-            CALENDARIO <span>TORNEI</span>
-          </h2>
-
-          <p>
-            Ogni settimana una nuova sfida.
-            Ogni vittoria conta.
-          </p>
-
-        </div>
-
-        <div className="calendar-grid">
-
-          {calendar.map((event) => (
-            <article
-              className="panel tournament-card"
-              key={event.tournament_id}
-            >
-
-              <div className="tournament-top">
-
-                <span className="week-tag">
-                  WEEK {String(event.week_number).padStart(2, '0')}
-                </span>
-
-                <span
-                  className={`event-status ${event.status}`}
-                >
-                  {event.status === 'completed'
-                    ? 'Concluso'
-                    : event.status === 'ongoing'
-                      ? 'In corso'
-                      : event.status === 'registration'
-                        ? 'Iscrizioni'
-                        : 'Programmato'}
-                </span>
-
-              </div>
-
-              <Swords
-                className="tournament-icon"
-                size={30}
-              />
-
-              <h3>
-                {event.tournament_type === 'tuesday'
-                  ? 'TUESDAY BATTLE'
-                  : 'SATURDAY BATTLE'}
-              </h3>
-
-              <p className="event-date">
-                {formatDate(event.tournament_date)}
-              </p>
-
-              <p className="location">
-                <MapPin size={15} />
-                La Rocca del Wargaming
-              </p>
-
-              <div className="tournament-bottom">
-
-                <span>
-                  <Zap size={16} />
-
-                  Bonus +
-
-                  {event.tournament_type === 'tuesday'
-                    ? season?.tuesday_bonus ?? 2
-                    : season?.saturday_bonus ?? 1}
-
-                  {' '}PT
-                </span>
-
-                {event.youtube_url && (
-                  <a
-                    href={event.youtube_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="replay-link"
-                  >
-                    <Youtube size={18} />
-                    Video
-                  </a>
-                )}
-
-              </div>
-
-            </article>
-          ))}
-
-        </div>
-
-      </section>
+        </section>
+      )
+    }
+    return (
+      <TournamentCalendar
+        seasonId={season.id}
+        initialTournamentId={selectedEventId}
+        showFinale={showSeasonFinale}
+        tuesdayBonus={season.tuesday_bonus}
+        saturdayBonus={season.saturday_bonus}
+        registrationReady={false}
+      />
     )
   }
 
@@ -711,7 +608,7 @@ function App() {
                 >
                   <Users size={19} />
 
-                  Join the Red Roc League
+                  Iscriviti alla Red Roc League
 
                   <ChevronRight size={18} />
                 </button>
@@ -764,6 +661,12 @@ function App() {
 
                 Deck Builder
               </button>
+
+              <a className="rr-whatsapp-button" href={leagueSettings.whatsapp_url}
+                target="_blank" rel="noopener noreferrer">
+                <MessageCircle size={23} />
+                Entra nel gruppo WhatsApp della Rocca del Wargaming
+              </a>
 
             </div>
 
@@ -910,64 +813,44 @@ function App() {
         {/* NEXT TOURNAMENT */}
 
         <section className="next-event panel">
-
           <div className="event-content">
-
-            <div className="eyebrow">
-              <Flame size={17} />
-
-              Next Tournament
-            </div>
-
-            <h2>
-              {nextTournament
-                ? `WEEK ${String(nextTournament.week_number).padStart(2, '0')}`
-                : 'PROSSIMA SFIDA'}
-            </h2>
-
-            <h3>
-              {nextTournament
-                ? nextTournament.tournament_type === 'tuesday'
-                  ? 'TUESDAY BATTLE'
-                  : 'SATURDAY BATTLE'
-                : 'Calendario in aggiornamento'}
-            </h3>
-
+            <div className="eyebrow"><Flame size={17} /> NEXT STORE TOURNAMENT</div>
+            <h2>{nextTournament ? `WEEK ${String(nextTournament.week_number).padStart(2, '0')}` : 'PROSSIMA SFIDA'}</h2>
+            <h3>{nextTournament ? getTournamentTitle(nextTournament) : 'Nessuna prossima tappa programmata'}</h3>
             {nextTournament && (
-              <p className="event-date">
-                <CalendarDays size={18} />
-
-                {formatDate(nextTournament.tournament_date)}
-              </p>
+              <>
+                <div className="rr-home-next-status">
+                  <span className={`rr-status rr-status-${tournamentStatuses[nextTournament.status].color}`}>
+                    <i />{tournamentStatuses[nextTournament.status].label}
+                  </span>
+                </div>
+                <p className="event-date"><CalendarDays size={18} /> {formatDate(nextTournament.tournament_date)}</p>
+                <div className="rr-home-event-times">
+                  <span><Clock size={17} /> Ritrovo: {formatTournamentTime(nextTournament.meeting_time)}</span>
+                  <span><Swords size={17} /> Start: {formatTournamentTime(nextTournament.start_time)}</span>
+                </div>
+              </>
             )}
-
-            <p className="location">
-              <MapPin size={17} />
-
-              La Rocca del Wargaming
-            </p>
-
+            <div className="rr-location">
+              <MapPin size={20} />
+              <div>
+                <strong>{nextTournament?.venue_name ?? leagueSettings.venue_name}</strong>
+                <a href={nextTournament?.maps_url ?? leagueSettings.maps_url} target="_blank" rel="noopener noreferrer">
+                  {nextTournament?.venue_address ?? leagueSettings.venue_address}
+                </a>
+              </div>
+            </div>
           </div>
-
           <div className="next-event-right">
-
-            <Swords
-              size={90}
-              strokeWidth={1.1}
-            />
-
-            <button
-              className="button button-primary"
-              onClick={() => navigate('tournaments')}
-            >
-              Scopri i tornei
-
-              <ChevronRight size={18} />
+            <Swords size={90} strokeWidth={1.1} />
+            <button className="button button-primary" disabled={!nextTournament}
+              onClick={() => { if (nextTournament) openNextTournament(nextTournament.tournament_id) }}>
+              Guarda la prossima tappa <ChevronRight size={18} />
             </button>
-
           </div>
-
         </section>
+
+        <SeasonFinale finale={seasonFinale} onExplore={openSeasonFinale} />
 
         {/* COMPETITIVE HUB */}
 
@@ -1144,7 +1027,7 @@ function App() {
 
   function renderTV() {
     const videos = calendar.filter(
-      (event) => event.youtube_url
+      (event) => event.tournament_type === 'tuesday' && event.status === 'completed' && event.youtube_replay_url
     )
 
     return (
@@ -1166,6 +1049,11 @@ function App() {
             Dirette e replay della competizione.
           </p>
 
+        </div>
+
+        <div className="hero-actions" style={{ marginBottom: 24 }}>
+          <a className="rr-platform rr-youtube" href={leagueSettings.youtube_url} target="_blank" rel="noopener noreferrer"><Youtube size={22} /> YouTube</a>
+          <a className="rr-platform rr-twitch" href={leagueSettings.twitch_url} target="_blank" rel="noopener noreferrer"><Radio size={22} /> Twitch</a>
         </div>
 
         {videos.length === 0 ? (
@@ -1193,7 +1081,7 @@ function App() {
               <a
                 className="panel video-card"
                 key={event.tournament_id}
-                href={event.youtube_url!}
+                href={event.youtube_replay_url!}
                 target="_blank"
                 rel="noopener noreferrer"
               >
