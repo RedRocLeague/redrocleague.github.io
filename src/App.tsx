@@ -9,6 +9,7 @@ import {
   PlayCircle as Youtube,
   Shield,
   ChevronRight,
+  ChevronsDown,
   Zap,
   Menu,
   X,
@@ -50,6 +51,7 @@ import type {
 
 import './App.css'
 import './styles/Tournaments.css'
+import './styles/VisualExperience.css'
 
 // ==========================================
 // RED ROC LEAGUE - TYPES
@@ -165,6 +167,24 @@ function formatDate(date: string) {
 // MAIN APPLICATION
 // ==========================================
 
+function ChallengeCountdown({ tournament, now }: { tournament: Tournament; now: number }) {
+  if (!tournament.start_time) return null
+  const time = tournament.start_time.slice(0,5)
+  const civil = Date.parse(`${tournament.tournament_date}T${time}:00Z`)
+  if (!Number.isFinite(civil)) return null
+  const formatter = new Intl.DateTimeFormat('en-GB', {timeZone:'Europe/Rome', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'})
+  let target = civil
+  for (let i=0;i<3;i++) {
+    const parts = Object.fromEntries(formatter.formatToParts(new Date(target)).map(p=>[p.type,p.value]))
+    const wall = Date.parse(`${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}Z`)
+    target += civil-wall
+  }
+  const seconds = Math.max(0, Math.floor((target-now)/1000))
+  if (!seconds) return <p className="rr-countdown-label">Orario di inizio raggiunto</p>
+  const values = [Math.floor(seconds/86400),Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60]
+  return <div className="rr-countdown"><small>COUNTDOWN TO THE NEXT CHALLENGE</small><div>{values.map((v,i)=><div key={i}><strong>{String(v).padStart(2,'0')}</strong><span>{['GIORNI','ORE','MIN','SEC'][i]}</span></div>)}</div></div>
+}
+
 function App() {
   // ==========================================
   // AUTHENTICATION
@@ -177,6 +197,36 @@ function App() {
       ? 'account'
       : 'home'
   })
+
+  useEffect(() => {
+    const header = document.querySelector<HTMLElement>('header.header')
+    if (!header) return
+    const update = () => document.documentElement.style.setProperty('--rr-header-height', `${header.getBoundingClientRect().height}px`)
+    update()
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null
+    observer?.observe(header)
+    window.addEventListener('resize', update)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', update)
+      document.documentElement.style.removeProperty('--rr-header-height')
+    }
+  }, [])
+
+  useEffect(() => {
+    if (page !== 'home' || window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('.rr-launch, .rr-home-stat, .rr-home-feature'))
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('rr-card-entered')
+          observer.unobserve(entry.target)
+        }
+      })
+    }, { threshold: 0.12 })
+    cards.forEach(card => observer.observe(card))
+    return () => observer.disconnect()
+  }, [page, authLoading])
 
   useEffect(() => {
     if (user) {
@@ -204,6 +254,40 @@ function App() {
   const [error, setError] = useState('')
 
   const [menuOpen, setMenuOpen] = useState(false)
+  const [avatar, setAvatar] = useState('')
+  const [profileMenu, setProfileMenu] = useState(false)
+  const [now, setNow] = useState(Date.now)
+  const [scrollMessage, setScrollMessage] = useState(0)
+  const userId = user?.id
+  useEffect(() => {
+    let active = true
+    setAvatar('')
+    if (!userId) return
+    async function refreshAvatar() {
+      try {
+        const { data, error } = await supabase.from('player_details').select('avatar_path').eq('user_id', userId).maybeSingle()
+        if (error || !active) return
+        if (!data?.avatar_path) { setAvatar(''); return }
+        const result = await supabase.storage.from('player-avatars').createSignedUrl(data.avatar_path, 3600)
+        if (active && !result.error) setAvatar(result.data?.signedUrl ?? '')
+      } catch { /* keep fallback avatar */ }
+    }
+    void refreshAvatar()
+    const timer = window.setInterval(refreshAvatar, 120000)
+    window.addEventListener('focus', refreshAvatar)
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', refreshAvatar) }
+  }, [userId, page])
+  useEffect(() => {
+    if (page !== 'home') return
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    const messages = window.setInterval(() => setScrollMessage(v => (v + 1) % 3), 3400)
+    return () => { window.clearInterval(timer); window.clearInterval(messages) }
+  }, [page])
+  useEffect(() => {
+    function close(e: KeyboardEvent) { if (e.key === 'Escape') { setProfileMenu(false); setMenuOpen(false) } }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [])
 
   const [rankingMode, setRankingMode] =
     useState<RankingMode>('full')
@@ -291,6 +375,7 @@ function App() {
     setShowSeasonFinale(false)
     setPage(nextPage)
     setMenuOpen(false)
+    setProfileMenu(false)
 
     window.scrollTo({
       top: 0,
@@ -567,8 +652,8 @@ function App() {
     return (
       <>
 
-        <section className="hero">
-
+        <section className="hero rr-responsive-hero">
+          <div className="rr-hero-fold">
           <div className="hero-content">
 
             <div className="hero-tag">
@@ -581,105 +666,22 @@ function App() {
             </div>
 
             <h1 className="hero-title">
-              RED ROC
+              REDROC
               <br />
-              <span>LEAGUE.</span>
+              <span>LEAGUE</span>
             </h1>
 
-            <p className="hero-motto">
-              COMPETE. CONQUER. WIN A CASE.
+            <p className="hero-motto rr-hero-challenge">
+              <span>UN CASE IN PALIO.</span>
+              <span>UN SOLO VINCITORE.</span>
+              <strong>SARAI TU?</strong>
             </p>
 
-            <p className="hero-description">
-              Challenge the best players, climb the standings
-              and compete for a full case of the upcoming
-              One Piece Card Game expansion.
-              Season Finale subject to minimum player attendance.
-            </p>
-
-            <div className="hero-actions">
-
-              {/* JOIN THE LEAGUE - GUESTS ONLY */}
-
-              {!user && !authLoading && (
-                <button
-                  className="button button-primary"
-                  onClick={() => navigate('account')}
-                >
-                  <Users size={19} />
-
-                  Iscriviti alla Red Roc League
-
-                  <ChevronRight size={18} />
-                </button>
-              )}
-
-              {/* PLAYER AREA - AUTHENTICATED USERS */}
-
-              {user && (
-                <button
-                  className="button button-primary"
-                  onClick={() => navigate('account')}
-                >
-                  <Users size={19} />
-
-                  My Player Area
-
-                  <ChevronRight size={18} />
-                </button>
-              )}
-
-              {/* LEADERBOARD */}
-
-              <button
-                className="button button-outline"
-                onClick={() => navigate('leaderboard')}
-              >
-                <Trophy size={19} />
-
-                Classifica generale
-              </button>
-
-              {/* TOURNAMENT CALENDAR */}
-
-              <button
-                className="button button-outline"
-                onClick={() => navigate('tournaments')}
-              >
-                <CalendarDays size={19} />
-
-                Calendario
-              </button>
-
-              {/* DECK BUILDER */}
-
-              <button
-                className="button button-outline"
-                onClick={() => navigate('deckbuilder')}
-              >
-                <Layers size={19} />
-
-                Deck Builder
-              </button>
-
-              <a className="rr-whatsapp-button" href={leagueSettings.whatsapp_url}
-                target="_blank" rel="noopener noreferrer">
-                <MessageCircle size={23} />
-                Entra nel gruppo WhatsApp della Rocca del Wargaming
-              </a>
-
-            </div>
-
-            <div className="season-dates">
-              <CalendarDays size={17} />
-
-              {season
-                ? `${formatDate(season.start_date)} — ${formatDate(season.end_date)}`
-                : 'Season 01'}
-            </div>
-
+            <button className="rr-scroll-cue" onClick={() => document.getElementById('rr-next-challenge')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })} aria-label="Scopri i prossimi appuntamenti">
+              <span key={scrollMessage}>{['SCOPRI I PROSSIMI APPUNTAMENTI', 'PARTECIPA ALLA PROSSIMA TAPPA', 'LA PROSSIMA SFIDA TI ASPETTA'][scrollMessage]}</span>
+              <ChevronsDown size={25} aria-hidden="true" />
+            </button>
           </div>
-
           {/* OFFICIAL PARTNERSHIP */}
 
           <div className="hero-art">
@@ -700,7 +702,7 @@ function App() {
 
             <div className="partnership-logos">
 
-              {/* RED ROC TEAM */}
+              {/* REDROC TEAM */}
 
               <div className="partner redroc-partner">
 
@@ -716,7 +718,7 @@ function App() {
                 <img
                   className="hero-logo"
                   src="/redroc-logo.png"
-                  alt="Red Roc Team"
+                  alt="RedRoc Team"
                 />
 
               </div>
@@ -748,7 +750,7 @@ function App() {
 
             <div className="partnership-caption">
 
-              <strong>RED ROC TEAM</strong>
+              <strong>REDROC TEAM</strong>
 
               <span>×</span>
 
@@ -763,7 +765,32 @@ function App() {
             </div>
 
           </div>
+          </div>
+          <div className="rr-hero-links">
+            <div className="rr-launch-grid">
+              {!authLoading && <button className="rr-launch rr-launch-player" onClick={() => navigate('account')}>
+                <div className="rr-launch-icon">{user && avatar ? <img src={avatar} alt="" onError={() => setAvatar('')} /> : <Users size={26} />}</div>
+                <div><small>YOUR COMPETITIVE JOURNEY</small><strong>{user ? 'My Player Area' : 'Iscriviti alla League'}</strong><p>Il tuo profilo. Le tue sfide. La tua storia.</p></div><ChevronRight className="rr-launch-arrow" />
+              </button>}
+              {[
+                {id:'leaderboard' as Page, icon:Trophy, title:'Ranking', desc:'Conquista la vetta.', tone:'gold'},
+                {id:'tournaments' as Page, icon:CalendarDays, title:'Tornei', desc:'La prossima sfida.', tone:'fire'},
+                {id:'deckbuilder' as Page, icon:Layers, title:'Deck Builder', desc:'Build. Test. Dominate.', tone:'red'},
+                {id:'tv' as Page, icon:Youtube, title:'Red Roc TV', desc:'Vivi la competizione.', tone:'fire'},
+              ].map(item => <button key={item.id} className={`rr-launch rr-launch-${item.tone}`} onClick={() => navigate(item.id)}><item.icon size={25}/><strong>{item.title}</strong><p>{item.desc}</p><ChevronRight className="rr-launch-arrow" size={17}/></button>)}
+              <a className="rr-launch rr-launch-community" href={leagueSettings.whatsapp_url} target="_blank" rel="noopener noreferrer"><MessageCircle size={25}/><div><strong>Join the community</strong><p>WhatsApp · La Rocca del Wargaming</p></div><ChevronRight className="rr-launch-arrow"/></a>
+            </div>
 
+            <p className="rr-prize-note">Win a Case subordinato al raggiungimento del numero minimo di partecipanti previsto.</p>
+            <div className="season-dates">
+              <CalendarDays size={17} />
+
+              {season
+                ? `${formatDate(season.start_date)} — ${formatDate(season.end_date)}`
+                : 'Season 01'}
+            </div>
+
+          </div>
         </section>
 
         {/* LEAGUE STATISTICS */}
@@ -793,7 +820,7 @@ function App() {
             },
           ].map((stat) => (
             <article
-              className="panel stat-card"
+              className="panel stat-card rr-home-stat"
               key={stat.label}
             >
 
@@ -812,7 +839,7 @@ function App() {
 
         {/* NEXT TOURNAMENT */}
 
-        <section className="next-event panel">
+        <section className="next-event panel rr-next-challenge" id="rr-next-challenge">
           <div className="event-content">
             <div className="eyebrow"><Flame size={17} /> NEXT STORE TOURNAMENT</div>
             <h2>{nextTournament ? `WEEK ${String(nextTournament.week_number).padStart(2, '0')}` : 'PROSSIMA SFIDA'}</h2>
@@ -842,10 +869,11 @@ function App() {
             </div>
           </div>
           <div className="next-event-right">
+            {nextTournament && <ChallengeCountdown tournament={nextTournament} now={now} />}
             <Swords size={90} strokeWidth={1.1} />
             <button className="button button-primary" disabled={!nextTournament}
               onClick={() => { if (nextTournament) openNextTournament(nextTournament.tournament_id) }}>
-              Guarda la prossima tappa <ChevronRight size={18} />
+              Scopri la prossima tappa <ChevronRight size={18} />
             </button>
           </div>
         </section>
@@ -911,7 +939,7 @@ function App() {
               },
             ].map((feature) => (
               <button
-                className="panel feature-card"
+                className="panel feature-card rr-home-feature"
                 key={feature.id}
                 onClick={() => navigate(feature.id)}
               >
@@ -1201,13 +1229,13 @@ function App() {
 
             <img
               src="/redroc-logo.png"
-              alt="Red Roc Team"
+              alt="RedRoc Team"
             />
 
             <div className="brand-text">
 
               <strong>
-                RED ROC <span>LEAGUE</span>
+                REDROC <span>LEAGUE</span>
               </strong>
 
               <small>
@@ -1244,24 +1272,13 @@ function App() {
 
           {/* AUTHENTICATION / PLAYER AREA */}
 
-          <button
-            className="account-button"
-            onClick={() => navigate('account')}
-            aria-label={user ? 'Player Area' : 'Join or Login'}
-            title={user ? 'Player Area' : 'Join or Login'}
-          >
-
-            <Users size={19} />
-
-            <span>
-              {authLoading
-                ? 'Loading...'
-                : user
-                  ? 'Player Area'
-                  : 'Join / Login'}
-            </span>
-
-          </button>
+          <div className="rr-profile-wrap">
+            <button className={`account-button ${user ? 'rr-authenticated' : ''}`} onClick={() => { if (user) { setProfileMenu(v => !v); setMenuOpen(false) } else navigate('account') }} aria-label={user ? 'Menu personale' : 'Join or Login'} aria-expanded={user ? profileMenu : undefined}>
+              {user ? <div className="rr-avatar">{avatar ? <img src={avatar} alt="" onError={() => setAvatar('')} /> : <Users size={21}/>}<i/></div> : <Users size={19}/>}
+              <span>{authLoading ? 'Loading...' : user ? 'Player Area' : 'Join / Login'}</span>
+            </button>
+            {user && profileMenu && <><button className="rr-profile-dismiss" aria-label="Chiudi menu personale" onClick={() => setProfileMenu(false)}/><div className="rr-profile-menu"><small>PLAYER ACCESS</small><button onClick={() => navigate('account')}><Users size={18}/> My Player Area</button><button onClick={() => navigate('deckbuilder')}><Layers size={18}/> My Decklists</button><button onClick={() => navigate('tournaments')}><CalendarDays size={18}/> Tornei</button></div></>}
+          </div>
 
           {/* MOBILE NAVIGATION */}
 
@@ -1269,7 +1286,7 @@ function App() {
             className="mobile-menu"
             aria-label="Apri o chiudi menu"
             aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(!menuOpen)}
+            onClick={() => { setMenuOpen(!menuOpen); setProfileMenu(false) }}
           >
 
             {menuOpen ? <X /> : <Menu />}
@@ -1368,7 +1385,7 @@ function App() {
           <img
             className="footer-redroc"
             src="/redroc-logo.png"
-            alt="Red Roc Team"
+            alt="RedRoc Team"
           />
 
           <span className="footer-cross">
@@ -1388,7 +1405,7 @@ function App() {
         </strong>
 
         <p>
-          Red Roc Team × La Rocca del Wargaming
+          RedRoc Team × La Rocca del Wargaming
         </p>
 
         <div className="footer-status">
