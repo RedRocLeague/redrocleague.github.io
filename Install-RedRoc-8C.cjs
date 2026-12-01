@@ -1,0 +1,6 @@
+const fs=require('fs');const f='src/App.tsx';let s=fs.readFileSync(f,'utf8');if(s.includes('import LeagueSocialExport ')){console.log('8C già installata');process.exit(0)}
+function replace(a,b){if(!s.includes(a))throw Error('Versione App.tsx non riconosciuta: '+a.slice(0,90));s=s.replace(a,b)}
+replace("import LeagueRace from './components/LeagueRace'","import LeagueRace from './components/LeagueRace'\nimport LeagueSocialExport from './components/LeagueSocialExport'");
+replace('countedWeeks={countedWeeks}/>','countedWeeks={countedWeeks} isAdmin={isAdmin}/>');
+replace('<p className="table-description">',`<LeagueSocialExport isAdmin={isAdmin} data={{title:rankingMode==='full'?'TUTTI I PUNTI':'CLASSIFICA UFFICIALE',subtitle:rankingMode==='full'?'Migliori risultati settimanali':'Due peggiori settimane scartate',rows:[...standings].sort((a,b)=>getRank(a)-getRank(b)||a.nickname.localeCompare(b.nickname)).map(p=>({rank:getRank(p),name:p.nickname,points:getPoints(p),played:p.tournaments_played,discarded:p.total_points-getPoints(p)}))}}/>\n<p className="table-description">`);
+fs.copyFileSync(f,f+'.8C.bak');fs.writeFileSync(f,s);console.log('Export classifica collegato. Backup App.tsx.8C.bak');

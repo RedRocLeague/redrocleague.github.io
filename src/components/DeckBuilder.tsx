@@ -1,3 +1,6 @@
+import { VisualPicker } from './VisualPicker'
+import { LeaderVisual, useDeckArt } from './LiveDeckVisual'
+import '../styles/LeagueLaunch.css'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
@@ -189,12 +192,13 @@ function FullscreenCard({ preview, onClose }: { preview: CardPreview; onClose: (
 }
 
 function DeckBuilder() {
-  const { user, loading } = useAuth()
+  const { user, loading, signInWithGoogle } = useAuth()
   if (loading) return <section className="content-section">Loading account...</section>
-  return <DeckEditor key={user?.id ?? 'guest'} userId={user?.id ?? null} />
+  if (!user) return <section className="rr-launch-login panel"><Layers size={42}/><h2>DECK BUILDER · PLAYER ACCESS</h2><p>Accedi per creare e gestire le tue decklist.</p><button className="button button-primary" onClick={()=>void signInWithGoogle().catch(e=>window.alert(String(e)))}>Accedi con Google</button></section>
+  return <DeckEditor key={user.id} userId={user.id} />
 }
 
-function DeckEditor({ userId }: { userId: string | null }) {
+export function DeckEditor({ userId, adminEditing = false }: { userId: string | null; adminEditing?: boolean }) {
   const [catalog, setCatalog] = useState<Card[]>([])
   const [products, setProducts] = useState<Product[]>([])
   const [memberships, setMemberships] = useState<Membership[]>([])
@@ -232,13 +236,14 @@ function DeckEditor({ userId }: { userId: string | null }) {
 
   const [leader, setLeader] = useState('')
   const [deck, setDeck] = useState<DeckCard[]>([])
-  const [deckName, setDeckName] = useState('My New Deck')
+  const [deckName, setDeckName] = useState('')
   const [deckId, setDeckId] = useState<string | null>(null)
 
   const [importText, setImportText] = useState('')
   const [showImport, setShowImport] = useState(false)
 
   const [savedDecks, setSavedDecks] = useState<SavedDeck[]>([])
+  const {art: savedArt} = useDeckArt(savedDecks.map(d=>({user_id:d.id,bandai_id:'',confirmed:true,deck_snapshot:{...d,cards:[]}})))
   const [saving, setSaving] = useState(false)
   const [cloudReady, setCloudReady] = useState(false)
   const [localDecks, setLocalDecks] = useState<SavedDeck[]>(() => {
@@ -578,22 +583,34 @@ function DeckEditor({ userId }: { userId: string | null }) {
     setHoverCard(null)
   }
 
+  async function uniqueName(name:string, exclude?:string|null) {
+    if (!userId) return null
+    const base=name.trim(); if(!base || base.length>100) return null
+    const latest=await listDecks(userId)
+    const names=new Set(latest.filter(d=>d.id!==exclude).map(d=>d.name.trim().toLowerCase()))
+    if(!names.has(base.toLowerCase()))return base
+    const stem=base.replace(/\s*\(v\d+\)$/i,'');let version=2;let proposed=''
+    do {const suffix=` (v${version++})`;proposed=stem.slice(0,100-suffix.length)+suffix} while(names.has(proposed.toLowerCase()))
+    return window.confirm(`Esiste già un mazzo con questo nome. Salvare come "${proposed}"?`)?proposed:null
+  }
   async function saveDeck(asNew = false) {
-    if (!userId || !cloudReady || saving) return
+    if (!userId || !cloudReady || saving || (adminEditing && (asNew || !deckId))) return
     if (!leader || !deckName.trim() || deckName.trim().length > 100) {
       setNotice('Select a Leader and enter a deck name (1–100 characters).')
       return
     }
     setSaving(true)
     try {
+      const name=await uniqueName(deckName,asNew?null:deckId);if(!name)return
       const saved = await writeDeck(userId, {
         id: asNew ? crypto.randomUUID() : deckId ?? crypto.randomUUID(),
-        name: deckName.trim(), leader, cards: deck,
+        name, leader, cards: deck,
         leader_printing_id: leaderPrinting,
         format, updated_at: new Date().toISOString(),
       }, !asNew && Boolean(deckId))
       setSavedDecks(previous => [saved, ...previous.filter(d => d.id !== saved.id)])
       setDeckId(saved.id)
+      setDeckName(saved.name)
       setNotice('Deck saved online. Available on all your devices.')
     } catch (err) {
       setNotice(`Save failed: ${err instanceof Error ? err.message : String(err)}. Complete your Player Area profile if needed.`)
@@ -601,7 +618,7 @@ function DeckEditor({ userId }: { userId: string | null }) {
   }
 
   async function migrateLocalDecks() {
-    if (!userId || !cloudReady || saving || !localDecks.length) return
+    if (adminEditing || !userId || !cloudReady || saving || !localDecks.length) return
     if (!window.confirm('Import these browser-local decks into your current account and remove their local copies after successful import? Continue only if they belong to you.')) return
     setSaving(true)
     let count = 0
@@ -648,7 +665,7 @@ function DeckEditor({ userId }: { userId: string | null }) {
 
   function newDeck() {
     setDeckId(null)
-    setDeckName('My New Deck')
+    setDeckName('')
     setLeader('')
     setLeaderPrinting(undefined)
     setFormat('standard')
@@ -659,12 +676,13 @@ function DeckEditor({ userId }: { userId: string | null }) {
   }
 
   async function duplicateDeck(saved: SavedDeck) {
-    if (!userId || !cloudReady || saving) return
+    if (adminEditing || !userId || !cloudReady || saving) return
     setSaving(true)
     try {
+      const name=await uniqueName(saved.name);if(!name)return
       const copy = await writeDeck(userId, {
         ...saved, id: crypto.randomUUID(),
-        name: `${saved.name.slice(0, 93)} - Copy`,
+        name,
         updated_at: new Date().toISOString(),
       }, false)
       setSavedDecks(previous => [copy, ...previous])
@@ -697,7 +715,7 @@ function DeckEditor({ userId }: { userId: string | null }) {
       setFormat('standard')
       setDeck(result.cards)
       setDeckId(null)
-      setDeckName('Imported Deck')
+      setDeckName('')
       setShowImport(false)
       setSearch('')
       setColor('')
@@ -778,7 +796,7 @@ function DeckEditor({ userId }: { userId: string | null }) {
 
       {!userId && <div className="db-notice">Sign in with Google in Player Area to save decks online.</div>}
       {userId && !cloudReady && <div className="db-notice">Cloud decks not ready. If loading fails, reload the page.</div>}
-      {userId && localDecks.length > 0 && (
+      {!adminEditing && userId && localDecks.length > 0 && (
         <div className="panel db-import">
           <p>{localDecks.length} legacy decks found in this browser.</p>
           <button className="button button-outline" disabled={saving || !cloudReady} onClick={() => void migrateLocalDecks()}>Import local decks to my account</button>
@@ -966,10 +984,10 @@ function DeckEditor({ userId }: { userId: string | null }) {
         <aside className="db-sidebar">
           <div className="panel db-current-deck">
             <div className="db-deck-picker">
-              <select aria-label="Saved decks" value={deckId ?? ''} disabled={saving} onChange={e=>{ const found=savedDecks.find(d=>d.id===e.target.value); if(found) openDeck(found); else newDeck() }}><option value="">+ New deck</option>{savedDecks.map(d=><option key={d.id} value={d.id}>{d.name} · {cardsByCode.get(d.leader)?.name ?? d.leader}</option>)}</select>
+              <VisualPicker value={deckId??''} disabled={saving} placeholder="Seleziona decklist" onChange={v=>{const found=savedDecks.find(d=>d.id===v);if(found)openDeck(found);else newDeck()}} options={[{id:'',label:'Nuovo mazzo',content:<span>＋ Nuovo mazzo</span>},...savedDecks.map(d=>({id:d.id,label:`${d.name} ${cardsByCode.get(d.leader)?.name??d.leader}`,content:<span className="rr-picker-deck"><LeaderVisual deck={d} art={savedArt}/><span className="rr-picker-copy"><strong>{d.name}</strong><small>{cardsByCode.get(d.leader)?.name??d.leader}</small></span></span>}))]}/>
             <input
               className="db-deck-name"
-              aria-label="Deck name"
+              aria-label="Deck name" placeholder="Nome decklist (obbligatorio)" maxLength={100} required
               value={deckName}
               onChange={e => setDeckName(e.target.value)}
             />
@@ -1012,13 +1030,13 @@ function DeckEditor({ userId }: { userId: string | null }) {
         <button
           className="button button-primary"
           onClick={() => void saveDeck()}
-          disabled={!leader || !userId || !cloudReady || saving}
+          disabled={!leader || !deckName.trim() || !userId || !cloudReady || saving || (adminEditing&&!deckId)}
         >
           <Save size={17} /> {saving ? 'Saving...' : deckId ? 'Update Deck' : 'Save Deck'}
         </button>
       </div>
 
-            {deckId && userId && <div className="db-toolbar"><button className="button button-outline" disabled={saving || !cloudReady} onClick={()=>void saveDeck(true)}>Save as New</button><button className="button button-outline" disabled={saving} onClick={()=>void deleteDeck(deckId)}>Delete</button></div>}
+            {deckId && userId && <div className="db-toolbar"><button className="button button-outline" disabled={adminEditing || saving || !cloudReady} onClick={()=>void saveDeck(true)}>Save as New</button><button className="button button-outline" disabled={saving} onClick={()=>void deleteDeck(deckId)}>Delete</button></div>}
             <label className="db-format">Format <select value={format} onChange={e=>setFormat(e.target.value as 'standard'|'extended')}><option value="standard">Standard</option><option value="extended">Extended</option></select></label>
 
             <div className="db-deck-total">

@@ -1,3 +1,7 @@
+import './styles/LeagueLaunch.css'
+import LeagueRace from './components/LeagueRace'
+import LeagueSocialExport from './components/LeagueSocialExport'
+import CompletedReports from './components/CompletedReports'
 import { useEffect, useState } from 'react'
 
 import {
@@ -317,6 +321,7 @@ function App() {
 
   const [rankingMode, setRankingMode] =
     useState<RankingMode>('full')
+  const [raceOpen,setRaceOpen]=useState(false)
 
   const [search, setSearch] = useState('')
 
@@ -433,7 +438,7 @@ function App() {
     }
 
     if (rankingMode === 'official') {
-      return player.official_points
+      return player.adjusted_points
     }
 
     return player.total_points
@@ -445,7 +450,7 @@ function App() {
     }
 
     if (rankingMode === 'official') {
-      return player.official_rank
+      return player.adjusted_rank
     }
 
     return player.full_rank
@@ -501,42 +506,16 @@ function App() {
           </p>
         </div>
 
-        <div className="panel leaderboard-panel">
+        <div className={`panel leaderboard-panel ${raceOpen?'rr-race-active':''}`}>
 
           <div className="table-toolbar">
 
-            <div className="ranking-switch">
-
-              <button
-                className={
-                  rankingMode === 'full' ? 'selected' : ''
-                }
-                onClick={() => setRankingMode('full')}
-              >
-                Tutti i punti
-              </button>
-
-              <button
-                className={
-                  rankingMode === 'adjusted' ? 'selected' : ''
-                }
-                onClick={() => setRankingMode('adjusted')}
-              >
-                Scarta {seasonWeeks - countedWeeks} settimane
-              </button>
-
-              <button
-                className={
-                  rankingMode === 'official' ? 'selected' : ''
-                }
-                onClick={() => setRankingMode('official')}
-              >
-                Ufficiale
-              </button>
-
-            </div>
-
-            <div className="search-box">
+            <div className="rr-ranking-explainer">
+ <button aria-pressed={!raceOpen&&rankingMode==='full'} onClick={()=>{setRaceOpen(false);setRankingMode('full')}}><strong><Trophy size={22}/> Tutti i punti</strong><small>Somma del miglior risultato di ogni settimana, bonus inclusi.</small></button>
+ <button aria-pressed={!raceOpen&&rankingMode==='official'} onClick={()=>{setRaceOpen(false);setRankingMode('official')}}><strong><Crown size={22}/> Ufficiale</strong><small>Scarta le due peggiori settimane già disputate. Le settimane a zero contano.</small></button>
+ <button className="rr-race-tab" aria-pressed={raceOpen} onClick={()=>setRaceOpen(true)}><strong><Trophy size={22}/> Corsa alla vetta</strong><small>Il percorso competitivo, settimana dopo settimana.</small></button>
+</div>
+<div className="search-box">
               <Search size={18} />
 
               <input
@@ -551,12 +530,14 @@ function App() {
 
           </div>
 
-          <p className="table-description">
+          {raceOpen ? (season ? <LeagueRace seasonId={season.id} seasonWeeks={seasonWeeks} countedWeeks={countedWeeks} isAdmin={isAdmin}/> : <p>Stagione non disponibile.</p>) : <>
+<LeagueSocialExport isAdmin={isAdmin} data={{title:rankingMode==='full'?'TUTTI I PUNTI':'CLASSIFICA UFFICIALE',subtitle:rankingMode==='full'?'Migliori risultati settimanali':'Due peggiori settimane scartate',rows:[...standings].sort((a,b)=>getRank(a)-getRank(b)||a.nickname.localeCompare(b.nickname)).map(p=>({rank:getRank(p),name:p.nickname,points:getPoints(p),played:p.tournaments_played,discarded:p.total_points-getPoints(p)}))}}/>
+<p className="table-description">
             {rankingMode === 'full'
               ? 'Somma dei migliori risultati di ogni settimana.'
               : rankingMode === 'adjusted'
                 ? 'Simulazione con scarto anticipato delle peggiori settimane.'
-                : `Classifica basata sulle migliori ${countedWeeks} settimane.`}
+                : `Classifica ufficiale: scarto delle ${seasonWeeks - countedWeeks} peggiori settimane disputate (anche a zero).`}
           </p>
 
           <div className="table-scroll">
@@ -641,7 +622,8 @@ function App() {
             </div>
           )}
 
-        </div>
+        </>}
+</div>
 
       </section>
     )
@@ -1170,46 +1152,6 @@ function App() {
   // COMING SOON
   // ==========================================
 
-  function renderComingSoon(
-    title: string,
-    description: string
-  ) {
-    return (
-      <section className="content-section">
-
-        <div className="section-heading">
-
-          <div className="eyebrow">
-            <Flame size={17} />
-
-            Red Roc League
-          </div>
-
-          <h2>{title}</h2>
-
-        </div>
-
-        <div className="panel empty-state">
-
-          <Flame size={65} />
-
-          <span className="coming-soon">
-            IN SVILUPPO
-          </span>
-
-          <h3>
-            La prossima evoluzione
-            della Red Roc League
-          </h3>
-
-          <p>{description}</p>
-
-        </div>
-
-      </section>
-    )
-  }
-
   // ==========================================
   // APPLICATION LAYOUT
   // ==========================================
@@ -1375,11 +1317,7 @@ function App() {
 
         {/* META ANALYTICS */}
 
-        {page === 'meta' &&
-          renderComingSoon(
-            'META ANALYTICS',
-            'Qui troverai i grafici dei leader, le decklist autorizzate e le statistiche del meta della lega.'
-          )}
+        {page === 'meta' && <CompletedReports />}
 
         {/* RED ROC TV */}
 
