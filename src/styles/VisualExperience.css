@@ -1,4 +1,4 @@
-/* Red Roc Visual Experience — scoped to navigation and home. */
+﻿/* Red Roc Visual Experience â€” scoped to navigation and home. */
 .rr-profile-wrap{position:relative;flex-shrink:0}
 .rr-authenticated.account-button{padding:5px 12px 5px 5px;border-radius:999px;background:linear-gradient(135deg,#301515,#110e10);gap:9px}
 .rr-avatar{position:relative;display:grid;place-items:center;width:39px;height:39px;border:2px solid #ff563c;border-radius:50%;box-shadow:0 0 14px #ff3c3945;background:#2c1515;flex-shrink:0}
@@ -44,7 +44,7 @@
 @media(max-width:550px){.rr-authenticated.account-button{padding:3px;background:transparent;border:0}.rr-avatar{width:40px;height:40px}.rr-launch-grid{gap:10px}.rr-launch{padding:13px;min-height:112px}.rr-launch-player,.rr-launch-community{padding-right:35px;min-height:90px}.rr-launch-player strong{font-size:19px}.rr-launch-icon{width:44px;height:44px}.rr-launch-community{min-height:70px}.rr-scroll-cue{margin:18px 0;letter-spacing:1px}.rr-launch-arrow{right:10px;top:12px}.rr-profile-menu{right:-35px}.rr-next-challenge .next-event-right{width:100%}}
 @media(prefers-reduced-motion:reduce){.rr-scroll-cue span,.rr-scroll-cue svg,.hero-content .hero-title,.rr-profile-menu,.navigation.open{animation:none!important}.rr-launch,.rr-launch:before{transition:none!important}.rr-launch:hover,.rr-launch:active{transform:none}}
 
-/* Compact mobile hero — Update 01.1 */
+/* Compact mobile hero â€” Update 01.1 */
 .rr-hero-challenge{display:flex;flex-direction:column;gap:4px;margin:20px 0 12px;line-height:1.25;letter-spacing:1.5px;font-style:normal}
 .rr-hero-challenge span{display:block;animation:rr-enter .65s .15s ease both}
 .rr-hero-challenge span:nth-child(2){animation-delay:.35s}
@@ -75,7 +75,7 @@
  .hero-content .rr-hero-challenge{margin-bottom:14px}
 }
 
-/* Visual Experience 2.0 — kinetic home cards */
+/* Visual Experience 2.0 â€” kinetic home cards */
 .rr-launch,.rr-home-stat,.rr-home-feature{
   --rr-card-accent:var(--accent,#ff503e);
   position:relative;isolation:isolate;overflow:hidden;
@@ -162,7 +162,7 @@
   .rr-responsive-hero .hero-content .rr-hero-challenge { margin:10px 0 14px; }
 }
 
-/* Visual Experience — fluid mobile composition. The four content groups share
+/* Visual Experience â€” fluid mobile composition. The four content groups share
    the available space; the cue is no longer pushed away by a single auto margin. */
 @media (max-width:950px) {
   .rr-responsive-hero .rr-hero-fold {
@@ -297,7 +297,6 @@
   .hero-content .hero-title,.hero-content .hero-title span,
   .hero-content .rr-hero-challenge span,.hero-content .rr-hero-challenge strong {animation:none!important;scale:none!important}
 }
-<<<<<<< HEAD
 
 /* Mobile partnership: use more of the available horizontal space,
    keeping the viewport-aware hero and desktop layout unchanged. */
@@ -323,5 +322,4 @@
     width: min(100%, 325px, calc(var(--rr-fold-available) * .58));
   }
 }
-=======
->>>>>>> origin/main
+
