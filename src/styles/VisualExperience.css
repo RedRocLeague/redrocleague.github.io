@@ -297,3 +297,31 @@
   .hero-content .hero-title,.hero-content .hero-title span,
   .hero-content .rr-hero-challenge span,.hero-content .rr-hero-challenge strong {animation:none!important;scale:none!important}
 }
+<<<<<<< HEAD
+
+/* Mobile partnership: use more of the available horizontal space,
+   keeping the viewport-aware hero and desktop layout unchanged. */
+@media (max-width: 950px) {
+  .rr-responsive-hero .hero-art {
+    width: min(100%, 560px, calc(var(--rr-fold-available) * .70));
+  }
+  .rr-responsive-hero .partnership-logos {
+    --partnership-cross-offset: 0px;
+    gap: clamp(3px, 1vw, 7px);
+  }
+  .rr-responsive-hero .partnership-cross span {
+    font-size: clamp(20px, 5vw, 32px);
+  }
+  .rr-responsive-hero .redroc-partner .hero-logo { width: 100%; }
+  .rr-responsive-hero .rocca-partner .rocca-logo {
+    width: 106%;
+    max-width: none;
+  }
+}
+@media (max-width: 950px) and (max-height: 580px) {
+  .rr-responsive-hero .hero-art {
+    width: min(100%, 325px, calc(var(--rr-fold-available) * .58));
+  }
+}
+=======
+>>>>>>> origin/main

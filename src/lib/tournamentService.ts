@@ -16,7 +16,7 @@ export type Tournament = {
   week_number: number
   name: string
   tournament_date: string
-  tournament_type: 'tuesday' | 'saturday'
+  tournament_type: 'tuesday' | 'saturday' | 'standalone' | 'test'
   status: TournamentStatus
   meeting_time: string | null
   start_time: string | null
@@ -30,6 +30,9 @@ export type Tournament = {
   youtube_replay_url: string | null
   decklists_url: string | null
   metareport_url: string | null
+  bandai_url?: string | null
+  date_tbd?: boolean
+  event_warning?: string | null
   registration_is_open: boolean
 }
 
@@ -157,7 +160,7 @@ export function getNextTournament(
       a.tournament_date.localeCompare(b.tournament_date)
     )
     .find(event =>
-      event.tournament_date >= todayInRome() &&
+      !event.date_tbd && event.tournament_date >= todayInRome() &&
       event.status !== 'completed' &&
       event.status !== 'cancelled'
     )

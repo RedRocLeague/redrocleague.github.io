@@ -101,6 +101,7 @@ export default function TournamentCard({
         {getTournamentTitle(tournament)}
       </h3>
 
+      {tournament.event_warning && <p className="rr-admin-warning">{tournament.event_warning}</p>}
       <div className="rr-event-info">
 
         <div className="rr-info-row">
@@ -197,6 +198,7 @@ export default function TournamentCard({
       </div>
 
       <div className="rr-card-actions">
+        {tournament.bandai_url && /^https:\/\//i.test(tournament.bandai_url) && <a className="rr-action" href={tournament.bandai_url} target="_blank" rel="noopener noreferrer"><ExternalLink size={18}/> Bandai TCG+</a>}
 
         <button
           className="rr-action rr-details-button"

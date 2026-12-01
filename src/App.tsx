@@ -32,6 +32,8 @@ import { useAuth } from './contexts/AuthContext'
 
 import DeckBuilder from './components/DeckBuilder'
 import PlayerArea from './components/PlayerArea'
+import AdminCenter from './components/AdminCenter'
+import EventRegistration, {MyEvents} from './components/EventRegistration'
 
 import TournamentCalendar from './components/TournamentCalendar'
 import SeasonFinale from './components/SeasonFinale'
@@ -92,6 +94,9 @@ type Page =
   | 'tv'
   | 'rules'
   | 'account'
+  | 'admin'
+  | 'my-events'
+  | 'event-registration'
 
 type RankingMode = 'full' | 'adjusted' | 'official'
 
@@ -168,7 +173,7 @@ function formatDate(date: string) {
 // ==========================================
 
 function ChallengeCountdown({ tournament, now }: { tournament: Tournament; now: number }) {
-  if (!tournament.start_time) return null
+  if (!tournament.start_time || tournament.date_tbd) return null
   const time = tournament.start_time.slice(0,5)
   const civil = Date.parse(`${tournament.tournament_date}T${time}:00Z`)
   if (!Number.isFinite(civil)) return null
@@ -192,7 +197,23 @@ function App() {
 
   const { user, loading: authLoading } = useAuth()
 
+  const [adminIdentity, setAdminIdentity] = useState<string | null>(null)
+  useEffect(() => {
+    let active = true
+    setAdminIdentity(null)
+    if (user?.id) {
+      const id = user.id
+      void supabase.from('profiles').select('role').eq('id', id).maybeSingle().then(({data,error}) => {
+        if (active && !error && (data?.role === 'admin' || data?.role === 'super_admin')) setAdminIdentity(id)
+      })
+    }
+    return () => { active = false }
+  }, [user?.id])
+  const isAdmin = Boolean(user && adminIdentity === user.id)
+
   const [page, setPage] = useState<Page>(() => {
+    if (new URLSearchParams(window.location.search).has('registration') || sessionStorage.getItem('rr-event-return')) return 'event-registration'
+    if (new URLSearchParams(window.location.search).has('event')) return 'tournaments'
     return sessionStorage.getItem('redroc-auth-return') === 'account'
       ? 'account'
       : 'home'
@@ -240,12 +261,17 @@ function App() {
 
   const [season, setSeason] = useState<Season | null>(null)
 
-  const [selectedEventId, setSelectedEventId] = useState<string | null>(null)
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(() => new URLSearchParams(window.location.search).get('event'))
+  const [registrationId,setRegistrationId]=useState<string|null>(()=>new URLSearchParams(window.location.search).get('registration')||sessionStorage.getItem('rr-event-return'))
+  useEffect(()=>{if(user)sessionStorage.removeItem('rr-event-return')},[user])
+  function openRegistration(id:string){navigate('event-registration');setRegistrationId(id)}
   const [showSeasonFinale, setShowSeasonFinale] = useState(false)
   const [leagueSettings, setLeagueSettings] = useState<LeagueSettings>(officialLinks)
   const [seasonFinale, setSeasonFinale] = useState<SeasonFinaleData | null>(null)
 
   const [calendar, setCalendar] = useState<Tournament[]>([])
+  const [independent,setIndependent]=useState<Tournament[]>([])
+  const allEvents=[...calendar,...independent]
 
   const [standings, setStandings] = useState<Standing[]>([])
 
@@ -295,6 +321,7 @@ function App() {
   const [search, setSearch] = useState('')
 
   const [refreshKey, setRefreshKey] = useState(0)
+  useEffect(()=>{let active=true;async function refresh(){const r=await supabase.from('v_independent_events').select('*').order('tournament_date');if(active)setIndependent(r.error?[]:r.data as Tournament[])}void refresh();const timer=window.setInterval(refresh,30000);return()=>{active=false;window.clearInterval(timer)}},[refreshKey,user?.id])
 
   // ==========================================
   // SUPABASE DATA LOADING
@@ -371,6 +398,9 @@ function App() {
   // ==========================================
 
   function navigate(nextPage: Page) {
+    const url = new URL(window.location.href)
+    if(nextPage!=='event-registration' && url.searchParams.has('registration')) { url.searchParams.delete('registration'); window.history.replaceState(null, '', url) }
+    if (url.searchParams.has('event')) { url.searchParams.delete('event'); window.history.replaceState(null, '', url) }
     setSelectedEventId(null)
     setShowSeasonFinale(false)
     setPage(nextPage)
@@ -633,14 +663,15 @@ function App() {
       )
     }
     return (
-      <TournamentCalendar
+      <><TournamentCalendar
         seasonId={season.id}
         initialTournamentId={selectedEventId}
         showFinale={showSeasonFinale}
         tuesdayBonus={season.tuesday_bonus}
         saturdayBonus={season.saturday_bonus}
-        registrationReady={false}
-      />
+        registrationReady={true}
+        onRegister={event=>openRegistration(event.tournament_id)}
+      /><section className="rr-enroll"><header><small>REDROC · SPECIAL EVENTS</small><h1>TORNEI INDIPENDENTI</h1></header>{independent.map(e=><article key={e.tournament_id}><CalendarDays/><h2>{e.name}</h2><p>{e.tournament_type==='test'?'TEST · Nessun punto lega':'Evento indipendente'} · {e.tournament_date}</p><button className="rr-enroll-button" onClick={()=>openRegistration(e.tournament_id)}>Dettagli evento</button><button className="rr-enroll-button secondary" onClick={()=>{const u=new URL(import.meta.env.BASE_URL,location.origin);u.searchParams.set('registration',e.tournament_id);void navigator.clipboard.writeText(u.href)}}>Copia link</button></article>)}</section></>
     )
   }
 
@@ -851,7 +882,7 @@ function App() {
                     <i />{tournamentStatuses[nextTournament.status].label}
                   </span>
                 </div>
-                <p className="event-date"><CalendarDays size={18} /> {formatDate(nextTournament.tournament_date)}</p>
+                <p className="event-date"><CalendarDays size={18} /> {nextTournament.date_tbd ? 'Data da definirsi' : formatDate(nextTournament.tournament_date)}</p>
                 <div className="rr-home-event-times">
                   <span><Clock size={17} /> Ritrovo: {formatTournamentTime(nextTournament.meeting_time)}</span>
                   <span><Swords size={17} /> Start: {formatTournamentTime(nextTournament.start_time)}</span>
@@ -1267,6 +1298,7 @@ function App() {
 
               </button>
             ))}
+            {isAdmin && <button className={page === 'admin' ? 'active' : ''} onClick={() => navigate('admin')}><Shield size={17}/> Admin Center</button>}
 
           </nav>
 
@@ -1277,7 +1309,7 @@ function App() {
               {user ? <div className="rr-avatar">{avatar ? <img src={avatar} alt="" onError={() => setAvatar('')} /> : <Users size={21}/>}<i/></div> : <Users size={19}/>}
               <span>{authLoading ? 'Loading...' : user ? 'Player Area' : 'Join / Login'}</span>
             </button>
-            {user && profileMenu && <><button className="rr-profile-dismiss" aria-label="Chiudi menu personale" onClick={() => setProfileMenu(false)}/><div className="rr-profile-menu"><small>PLAYER ACCESS</small><button onClick={() => navigate('account')}><Users size={18}/> My Player Area</button><button onClick={() => navigate('deckbuilder')}><Layers size={18}/> My Decklists</button><button onClick={() => navigate('tournaments')}><CalendarDays size={18}/> Tornei</button></div></>}
+            {user && profileMenu && <><button className="rr-profile-dismiss" aria-label="Chiudi menu personale" onClick={() => setProfileMenu(false)}/><div className="rr-profile-menu"><small>PLAYER ACCESS</small><button onClick={() => navigate('account')}><Users size={18}/> My Player Area</button><button onClick={() => navigate('my-events')}><CalendarDays size={18}/> My Events</button><button onClick={() => navigate('deckbuilder')}><Layers size={18}/> My Decklists</button><button onClick={() => navigate('tournaments')}><CalendarDays size={18}/> Tornei</button></div></>}
           </div>
 
           {/* MOBILE NAVIGATION */}
@@ -1357,6 +1389,10 @@ function App() {
 
         {page === 'rules' && renderRules()}
 
+        {page === 'admin' && (isAdmin ? <AdminCenter onChanged={() => setRefreshKey(v => v + 1)} /> : <p>Accesso amministrativo richiesto.</p>)}
+
+        {page === 'my-events' && <MyEvents events={allEvents} onOpen={openRegistration}/>}
+        {page === 'event-registration' && (allEvents.find(e=>e.tournament_id===registrationId) ? <EventRegistration key={`${registrationId}-${user?.id??'guest'}`} event={allEvents.find(e=>e.tournament_id===registrationId)!} onBack={()=>navigate('tournaments')} onProfile={()=>navigate('account')} onDecks={()=>navigate('deckbuilder')}/> : <p>{loading?'Caricamento evento…':'Evento non disponibile'}</p>)}
         {/* PLAYER AREA */}
 
         {page === 'account' && (

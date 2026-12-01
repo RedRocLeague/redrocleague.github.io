@@ -1,5 +1,5 @@
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
 import { X } from 'lucide-react'
 
@@ -26,6 +26,13 @@ export default function TournamentDetails({
   tuesdayBonus,
   saturdayBonus,
 }: Props) {
+
+  const [copyStatus, setCopyStatus] = useState('')
+  const shareUrl = `${window.location.origin}/events/${encodeURIComponent(tournament.tournament_id)}/`
+  async function copyLink() {
+    try { await navigator.clipboard.writeText(shareUrl); setCopyStatus('Link copiato') }
+    catch { setCopyStatus('Copia il link dal campo sottostante') }
+  }
 
   useEffect(() => {
     function handleKey(event: KeyboardEvent) {
@@ -79,6 +86,11 @@ export default function TournamentDetails({
           saturdayBonus={saturdayBonus}
         />
 
+        <div className="rr-details-notice">
+          <button type="button" className="rr-action" onClick={() => void copyLink()}>Copia link evento</button>
+          <input aria-label="Link evento" readOnly value={shareUrl} onFocus={e => e.currentTarget.select()} style={{width:'100%',marginTop:8}} />
+          <p role="status">{copyStatus}</p>
+        </div>
         <div className="rr-details-notice">
 
           <strong>
