@@ -1240,6 +1240,7 @@ function App() {
 
               </button>
             ))}
+            {user && <button className={page === 'my-events' ? 'active' : ''} onClick={() => navigate('my-events')}><CalendarDays size={17}/> My Events</button>}
             {isAdmin && <button className={page === 'admin' ? 'active' : ''} onClick={() => navigate('admin')}><Shield size={17}/> Admin Center</button>}
 
           </nav>
@@ -1330,7 +1331,7 @@ function App() {
         {page === 'admin' && (isAdmin ? <AdminCenter onChanged={() => setRefreshKey(v => v + 1)} /> : <p>Accesso amministrativo richiesto.</p>)}
 
         {page === 'my-events' && <MyEvents events={allEvents} onOpen={openRegistration}/>}
-        {page === 'event-registration' && (allEvents.find(e=>e.tournament_id===registrationId) ? <EventRegistration key={`${registrationId}-${user?.id??'guest'}`} event={allEvents.find(e=>e.tournament_id===registrationId)!} onBack={()=>navigate('tournaments')} onProfile={()=>navigate('account')} onDecks={()=>navigate('deckbuilder')}/> : <p>{loading?'Caricamento evento…':'Evento non disponibile'}</p>)}
+        {page === 'event-registration' && (allEvents.find(e=>e.tournament_id===registrationId) ? <EventRegistration key={`${registrationId}-${user?.id??'guest'}`} event={allEvents.find(e=>e.tournament_id===registrationId)!} onBack={()=>navigate('tournaments')} onProfile={()=>navigate('account')} onDecks={()=>navigate('deckbuilder')} onRegistered={()=>navigate('my-events')}/> : <p>{loading?'Caricamento evento…':'Evento non disponibile'}</p>)}
         {/* PLAYER AREA */}
 
         {page === 'account' && (
