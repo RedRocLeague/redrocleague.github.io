@@ -217,6 +217,7 @@ function App() {
   const isAdmin = Boolean(user && adminIdentity === user.id)
 
   const [page, setPage] = useState<Page>(() => {
+    if (new URLSearchParams(window.location.search).has('report')) return 'meta'
     if (new URLSearchParams(window.location.search).has('registration') || sessionStorage.getItem('rr-event-return')) return 'event-registration'
     if (new URLSearchParams(window.location.search).has('event')) return 'tournaments'
     return sessionStorage.getItem('redroc-auth-return') === 'account'
@@ -407,6 +408,7 @@ function App() {
   function navigate(nextPage: Page) {
     const url = new URL(window.location.href)
     if(nextPage!=='event-registration' && url.searchParams.has('registration')) { url.searchParams.delete('registration'); window.history.replaceState(null, '', url) }
+    if (url.searchParams.has('report')) { url.searchParams.delete('report'); window.history.replaceState(null, '', url) }
     if (url.searchParams.has('event')) { url.searchParams.delete('event'); window.history.replaceState(null, '', url) }
     setSelectedEventId(null)
     setShowSeasonFinale(false)
@@ -1320,7 +1322,7 @@ function App() {
 
         {/* META ANALYTICS */}
 
-        {page === 'meta' && <CompletedReports />}
+        {page === 'meta' && <CompletedReports eventId={new URLSearchParams(window.location.search).get('report') ?? undefined} onBack={new URLSearchParams(window.location.search).has('report') ? () => navigate('tournaments') : undefined} />}
 
         {/* RED ROC TV */}
 

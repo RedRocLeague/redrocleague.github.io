@@ -1,4 +1,5 @@
 
+import '../styles/TournamentCelebration.css'
 import {
   CalendarDays,
   Clock,
@@ -8,7 +9,6 @@ import {
   Zap,
   Radio,
   PlayCircle,
-  Layers,
   ChartPie,
   UserPlus,
   ChevronRight,
@@ -70,13 +70,17 @@ export default function TournamentCard({
       tournament.twitch_live_url
     )
 
+  const date = new Date(`${tournament.tournament_date}T12:00:00`)
+  const validDate = !tournament.date_tbd && !Number.isNaN(date.getTime())
+  const reportUrl = `?report=${encodeURIComponent(tournament.tournament_id)}`
+  const replayUrl = tournament.youtube_replay_url
   const bonus =
     tuesday ? tuesdayBonus : saturdayBonus
 
   return (
     <article
       id={`tournament-${tournament.tournament_id}`}
-      className={`rr-tournament-card rr-card-${state.color}`}
+      className={`rr-tournament-card rr-card-${state.color} ${completed ? 'rr-celebration' : ''}`}
     >
 
       <div className="rr-card-header">
@@ -101,18 +105,16 @@ export default function TournamentCard({
         {getTournamentTitle(tournament)}
       </h3>
 
+      <div className="rr-event-date" aria-label={validDate ? formatTournamentDate(tournament.tournament_date) : 'Data da definire'}>
+        <div className="rr-date-tile"><CalendarDays size={17}/><b>{validDate ? date.getDate().toString().padStart(2,'0') : '—'}</b><small>{validDate ? date.toLocaleDateString('it-IT',{month:'short'}) : 'TBA'}</small></div>
+        <div><small>EVENT DATE</small><strong>{validDate ? date.toLocaleDateString('it-IT',{weekday:'long'}) : 'Data da definire'}</strong>{validDate && <span>{date.toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}</span>}</div>
+      </div>
+      {completed ? <div className="rr-celebration-actions">
+        <a className="rr-celebration-link rr-celebration-report" href={reportUrl}><ChartPie size={26}/><span><b>Guarda Metareport</b><small>Classifica · Leader · Decklist</small></span><ChevronRight size={20}/></a>
+        {replayUrl && /^https:\/\//i.test(replayUrl) && <a className="rr-celebration-link rr-celebration-replay" href={replayUrl} target="_blank" rel="noopener noreferrer"><PlayCircle size={26}/><span><b>Guarda il Replay</b><small>Red Roc TV · YouTube</small></span><ChevronRight size={20}/></a>}
+      </div> : <>
       {tournament.event_warning && <p className="rr-admin-warning">{tournament.event_warning}</p>}
       <div className="rr-event-info">
-
-        <div className="rr-info-row">
-          <CalendarDays size={19} />
-          <span>
-            {formatTournamentDate(
-              tournament.tournament_date
-            )}
-          </span>
-        </div>
-
         <div className="rr-times">
 
           <div className="rr-info-row">
@@ -233,73 +235,8 @@ export default function TournamentCard({
           </button>
         )}
 
-        {tuesday && completed && (
-          tournament.youtube_replay_url ? (
-            <a
-              className="rr-action rr-replay-button"
-              href={tournament.youtube_replay_url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <PlayCircle size={19} />
-              Guarda il Replay
-            </a>
-          ) : (
-            <button
-              className="rr-action"
-              disabled
-            >
-              <PlayCircle size={19} />
-              Guarda il Replay
-            </button>
-          )
-        )}
-
-        {!tuesday && (
-          <>
-            {completed && tournament.decklists_url ? (
-              <a
-                className="rr-action rr-media-button"
-                href={tournament.decklists_url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Layers size={18} />
-                Guarda Decklist giocatori
-              </a>
-            ) : (
-              <button
-                className="rr-action"
-                disabled
-              >
-                <Layers size={18} />
-                Guarda Decklist giocatori
-              </button>
-            )}
-
-            {completed && tournament.metareport_url ? (
-              <a
-                className="rr-action rr-media-button"
-                href={tournament.metareport_url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <ChartPie size={18} />
-                Guarda Metareport
-              </a>
-            ) : (
-              <button
-                className="rr-action"
-                disabled
-              >
-                <ChartPie size={18} />
-                Guarda Metareport
-              </button>
-            )}
-          </>
-        )}
-
       </div>
+      </>}
 
     </article>
   )
