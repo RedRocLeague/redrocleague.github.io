@@ -1,0 +1,1 @@
+SELECT nickname, ranking, wins, losses, byes, win_points, participation_bonus, league_points FROM public.v_tournament_scores WHERE tournament_id='a81e59fc-594e-4614-8d1f-c6af5b96a6cb' ORDER BY ranking;

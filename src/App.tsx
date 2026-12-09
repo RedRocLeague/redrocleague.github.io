@@ -390,7 +390,7 @@ function App() {
     }
 
     void loadData()
-    const timer = window.setInterval(() => { void loadData(true) }, 30000)
+    const timer = window.setInterval(() => { void loadData(true) }, 5000)
 
     return () => {
       cancelled = true
