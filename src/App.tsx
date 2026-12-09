@@ -1,3 +1,4 @@
+import {RankingAvatar,useRankingAvatars} from './components/RankingAvatar'
 import './styles/LeagueLaunch.css'
 import LeagueRace from './components/LeagueRace'
 import LeagueSocialExport from './components/LeagueSocialExport'
@@ -322,6 +323,7 @@ function App() {
   const [rankingMode, setRankingMode] =
     useState<RankingMode>('full')
   const [raceOpen,setRaceOpen]=useState(false)
+  const rankingAvatars=useRankingAvatars()
 
   const [search, setSearch] = useState('')
 
@@ -530,8 +532,8 @@ function App() {
 
           </div>
 
-          {raceOpen ? (season ? <LeagueRace seasonId={season.id} seasonWeeks={seasonWeeks} countedWeeks={countedWeeks} isAdmin={isAdmin}/> : <p>Stagione non disponibile.</p>) : <>
-<LeagueSocialExport isAdmin={isAdmin} data={{title:rankingMode==='full'?'TUTTI I PUNTI':'CLASSIFICA UFFICIALE',subtitle:rankingMode==='full'?'Migliori risultati settimanali':'Due peggiori settimane scartate',rows:[...standings].sort((a,b)=>getRank(a)-getRank(b)||a.nickname.localeCompare(b.nickname)).map(p=>({rank:getRank(p),name:p.nickname,points:getPoints(p),played:p.tournaments_played,discarded:p.total_points-getPoints(p)}))}}/>
+          {raceOpen ? (season ? <LeagueRace seasonId={season.id} seasonWeeks={seasonWeeks} countedWeeks={countedWeeks} isAdmin={isAdmin} avatars={rankingAvatars}/> : <p>Stagione non disponibile.</p>) : <>
+<LeagueSocialExport isAdmin={isAdmin} data={{title:rankingMode==='full'?'TUTTI I PUNTI':'CLASSIFICA UFFICIALE',subtitle:rankingMode==='full'?'Migliori risultati settimanali':'Due peggiori settimane scartate',rows:[...standings].sort((a,b)=>getRank(a)-getRank(b)||a.nickname.localeCompare(b.nickname)).map(p=>({rank:getRank(p),name:p.nickname,avatar:rankingAvatars[p.player_id],points:getPoints(p),played:p.tournaments_played,discarded:p.total_points-getPoints(p)}))}}/>
 <p className="table-description">
             {rankingMode === 'full'
               ? 'Somma dei migliori risultati di ogni settimana.'
@@ -540,8 +542,8 @@ function App() {
                 : `Classifica ufficiale: scarto delle ${seasonWeeks - countedWeeks} peggiori settimane disputate (anche a zero).`}
           </p>
 
-          <div className="table-scroll">
-
+          {!search && standings.length>0 && <div className="rr-hof-podium">{filteredStandings.filter(p=>getRank(p)<=3).map(p=><article key={p.player_id} className={`rr-hof-hero place-${getRank(p)}`}><small>{getRank(p)===1?'LEAGUE LEADER':`RANK ${getRank(p)}`}</small><RankingAvatar name={p.nickname} url={rankingAvatars[p.player_id]}/><strong>{p.nickname}</strong><b>{getPoints(p)} <small>PT</small></b></article>)}</div>}
+          <div className="table-scroll rr-hof-table">
             <table className="ranking-table">
 
               <thead>
@@ -572,7 +574,7 @@ function App() {
                     </td>
 
                     <td className="player-name">
-                      {player.nickname}
+                      <span className="rr-hof-player"><RankingAvatar name={player.nickname} url={rankingAvatars[player.player_id]}/><span>{player.nickname}</span></span>
                     </td>
 
                     <td>
