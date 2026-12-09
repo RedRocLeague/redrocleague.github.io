@@ -542,7 +542,7 @@ function App() {
                 : `Classifica ufficiale: scarto delle ${seasonWeeks - countedWeeks} peggiori settimane disputate (anche a zero).`}
           </p>
 
-          {!search && standings.length>0 && <div className="rr-hof-podium">{filteredStandings.filter(p=>getRank(p)<=3).map(p=><article key={p.player_id} className={`rr-hof-hero place-${getRank(p)}`}><small>{getRank(p)===1?'LEAGUE LEADER':`RANK ${getRank(p)}`}</small><RankingAvatar name={p.nickname} url={rankingAvatars[p.player_id]}/><strong>{p.nickname}</strong><b>{getPoints(p)} <small>PT</small></b></article>)}</div>}
+          {!search && standings.length>0 && <div className="rr-hof-podium">{filteredStandings.filter(p=>getRank(p)<=3).slice(0,4).map(p=><article key={p.player_id} className={`rr-hof-hero place-${getRank(p)}`}><small>{getRank(p)===1?'LEAGUE LEADER':`RANK ${getRank(p)}`}</small><RankingAvatar name={p.nickname} url={rankingAvatars[p.player_id]}/><strong>{p.nickname}</strong><b>{getPoints(p)} <small>PT</small></b></article>)}</div>}
           <div className="table-scroll rr-hof-table">
             <table className="ranking-table">
 
@@ -559,7 +559,7 @@ function App() {
               <tbody>
 
                 {filteredStandings.map((player) => (
-                  <tr key={player.player_id}>
+                  <tr key={player.player_id} className={`rr-standing place-${getRank(player)}`}>
 
                     <td>
                       <span
