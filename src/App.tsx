@@ -1,6 +1,7 @@
 import {RankingAvatar,useRankingAvatars} from './components/RankingAvatar'
 import './styles/LeagueLaunch.css'
 import LeagueRace from './components/LeagueRace'
+import LeagueHistory from './components/LeagueHistory'
 import LeagueSocialExport from './components/LeagueSocialExport'
 import CompletedReports from './components/CompletedReports'
 import { useEffect, useState } from 'react'
@@ -324,6 +325,7 @@ function App() {
   const [rankingMode, setRankingMode] =
     useState<RankingMode>('full')
   const [raceOpen,setRaceOpen]=useState(false)
+  const [historyOpen,setHistoryOpen]=useState(false)
   const rankingAvatars=useRankingAvatars()
 
   const [search, setSearch] = useState('')
@@ -515,11 +517,12 @@ function App() {
           <div className="table-toolbar">
 
             <div className="rr-ranking-explainer">
- <button aria-pressed={!raceOpen&&rankingMode==='full'} onClick={()=>{setRaceOpen(false);setRankingMode('full')}}><strong><Trophy size={22}/> Tutti i punti</strong><small>Somma del miglior risultato di ogni settimana, bonus inclusi.</small></button>
- <button aria-pressed={!raceOpen&&rankingMode==='official'} onClick={()=>{setRaceOpen(false);setRankingMode('official')}}><strong><Crown size={22}/> Ufficiale</strong><small>Scarta le due peggiori settimane già disputate. Le settimane a zero contano.</small></button>
- <button className="rr-race-tab" aria-pressed={raceOpen} onClick={()=>setRaceOpen(true)}><strong><Trophy size={22}/> Corsa alla vetta</strong><small>Il percorso competitivo, settimana dopo settimana.</small></button>
+ <button aria-pressed={!historyOpen&&!raceOpen&&rankingMode==='full'} onClick={()=>{setHistoryOpen(false);setRaceOpen(false);setRankingMode('full')}}><strong><Trophy size={22}/> Tutti i punti</strong><small>Miglior risultato settimanale + tutti i bonus partecipazione.</small></button>
+ <button aria-pressed={!historyOpen&&!raceOpen&&rankingMode==='official'} onClick={()=>{setHistoryOpen(false);setRaceOpen(false);setRankingMode('official')}}><strong><Crown size={22}/> Ufficiale</strong><small>Scarta le due peggiori settimane già disputate. Le settimane a zero contano.</small></button>
+ <button className="rr-race-tab" aria-pressed={raceOpen} onClick={()=>{setHistoryOpen(false);setRaceOpen(true)}}><strong><Trophy size={22}/> Corsa alla vetta</strong><small>Il percorso competitivo, settimana dopo settimana.</small></button>
+ <button className="rr-history-tab" aria-pressed={historyOpen} onClick={()=>{setRaceOpen(false);setHistoryOpen(true)}}><strong><CalendarDays size={22}/> League History</strong><small>Risultati e bonus di ogni tappa.</small></button>
 </div>
-<div className="search-box">
+{!historyOpen && (<div className="search-box">
               <Search size={18} />
 
               <input
@@ -530,15 +533,15 @@ function App() {
                   setSearch(event.target.value)
                 }
               />
-            </div>
+            </div>)}
 
           </div>
 
-          {raceOpen ? (season ? <LeagueRace seasonId={season.id} seasonWeeks={seasonWeeks} countedWeeks={countedWeeks} isAdmin={isAdmin} avatars={rankingAvatars}/> : <p>Stagione non disponibile.</p>) : <>
+          {historyOpen ? (season ? <LeagueHistory seasonId={season.id} calendar={calendar} players={standings} avatars={rankingAvatars}/> : <p>Stagione non disponibile.</p>) : raceOpen ? (season ? <LeagueRace seasonId={season.id} seasonWeeks={seasonWeeks} countedWeeks={countedWeeks} isAdmin={isAdmin} avatars={rankingAvatars}/> : <p>Stagione non disponibile.</p>) : <>
 <LeagueSocialExport isAdmin={isAdmin} data={{title:rankingMode==='full'?'TUTTI I PUNTI':'CLASSIFICA UFFICIALE',subtitle:rankingMode==='full'?'Migliori risultati settimanali':'Due peggiori settimane scartate',rows:[...standings].sort((a,b)=>getRank(a)-getRank(b)||a.nickname.localeCompare(b.nickname)).map(p=>({rank:getRank(p),name:p.nickname,avatar:rankingAvatars[p.player_id],points:getPoints(p),played:p.tournaments_played,discarded:p.total_points-getPoints(p)}))}}/>
 <p className="table-description">
             {rankingMode === 'full'
-              ? 'Somma dei migliori risultati di ogni settimana.'
+              ? 'Migliori risultati settimanali + tutti i bonus partecipazione.'
               : rankingMode === 'adjusted'
                 ? 'Simulazione con scarto anticipato delle peggiori settimane.'
                 : `Classifica ufficiale: scarto delle ${seasonWeeks - countedWeeks} peggiori settimane disputate (anche a zero).`}
