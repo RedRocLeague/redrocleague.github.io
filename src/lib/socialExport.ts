@@ -1,6 +1,6 @@
 import {drawSocialFooter} from "./socialFooter"
 // Dedicated 1080px composition; never captures the DOM or private profile data.
-import {sectorPortrait,portraitFocus,percentage,portraitBox} from "./metaPortrait"
+import {sectorPortrait,portraitFocus,portraitBox} from "./metaPortrait"
 export type SocialArt={code?:string;focusCode?:string;url?:string;label:string;colors:string[];quantity?:number}
 const S=1080
 async function image(url:string){const i=new Image();i.crossOrigin='anonymous';i.src=url;await i.decode();return i}
@@ -43,11 +43,20 @@ export async function exportSocial(kind:'deck'|'meta',items:SocialArt[],event:st
  items.forEach((item,i)=>{const row=Math.floor(i/cols),count=Math.min(cols,n-row*cols),x=gridX+(gridWidth-count*w-(count-1)*8)/2+(i%cols)*(w+8),y=top+row*(h+8);c.fillStyle='#110d13';c.fillRect(x,y,w,h);fit(c,images[i],x,y,w,h);c.strokeStyle=i===0?(items[0].colors[0]??'#d6b8a8'):'#ffffff35';c.lineWidth=2;c.strokeRect(x,y,w,h);cardBadge(c,x,y,w,i===0,item.quantity??1)});
  if(placement){podium(c,placement,player,items[0].label)}else{outlined(c,player||'PLAYER DECKLIST',540,945,'900 39px Arial, sans-serif','#fff5ed',960,5);outlined(c,items[0].label.toUpperCase(),540,984,'800 25px Arial, sans-serif','#e4c9b8',960,3)}
  }else{
- const total=items.reduce((n,i)=>n+(i.quantity??1),0),cx=540,cy=514,r=302;
+ const total=items.reduce((n,i)=>n+(i.quantity??1),0),cx=540,cy=items.length>18?460:514,r=items.length>18?248:302;
  c.save();c.strokeStyle='#92776c';c.lineWidth=1;c.beginPath();c.arc(cx,cy,r+7,0,Math.PI*2);c.stroke();c.restore();let angle=-Math.PI/2;
  items.forEach((item,i)=>{const end=angle+2*Math.PI*(item.quantity??1)/total;const a=item.colors[0]??'#b64a42',b=item.colors[1]??a;const g=c.createLinearGradient(cx+r*Math.cos(angle),cy+r*Math.sin(angle),cx+r*Math.cos(end),cy+r*Math.sin(end));g.addColorStop(0,a);g.addColorStop(1,b);c.save();c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,r,angle,end);c.closePath();c.clip();c.fillStyle=g;c.fillRect(cx-r,cy-r,2*r,2*r);const p=sectorPortrait(cx,cy,r,angle,end);portrait(c,images[i],p.x,p.y,p.w,p.h,item.focusCode??item.code);c.globalAlpha=.17;c.fillStyle=g;c.fillRect(cx-r,cy-r,2*r,2*r);c.restore();c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,r,angle,end);c.closePath();c.strokeStyle='#100d12';c.lineWidth=2;c.stroke();c.beginPath();c.arc(cx,cy,r-5,angle,end);c.strokeStyle=g;c.lineWidth=10;c.stroke();angle=end});
  c.beginPath();c.arc(cx,cy,79,0,Math.PI*2);c.fillStyle='#100d12';c.fill();c.strokeStyle='#a18372';c.lineWidth=2;c.stroke();const mark=await image('/redroc-logo.png');c.save();c.globalAlpha=.19;fit(c,mark,cx-66,cy-66,132,132);c.restore();text(c,String(total),cx,cy-6,60,'#f5eee7');text(c,total===1?'PLAYER':'PLAYERS',cx,cy+35,15,'#e4c9b8');
- const legend=items.length>12?[...items.slice(0,11),{label:'OTHER',quantity:items.slice(11).reduce((n,i)=>n+(i.quantity??1),0),colors:['#a6a3a2']}]:items;const columns=3;legend.forEach((item,i)=>{const w=320,x=48+332*(i%columns),y=845+Math.floor(i/columns)*38;const a=item.colors[0]??'#a6a3a2',b=item.colors[1]??a;c.fillStyle=a;c.fillRect(x,y+5,4,23);c.fillStyle=b;c.fillRect(x+4,y+5,4,23);c.save();c.textAlign='left';c.textBaseline='middle';c.font='700 16px Arial';c.fillStyle='#f1e9e4';c.fillText(item.label,x+15,y+10,w-105);c.font='500 10px Arial';c.fillStyle='#bcb0aa';c.fillText(('code' in item?item.code:undefined)??'',x+15,y+24,w-105);c.restore();c.textAlign='right';c.font='700 15px Arial';c.fillStyle='#f1e9e4';c.fillText(`${item.quantity??1}  ·  ${percentage(item.quantity??1,total)}%`,x+w,y+16,100);c.strokeStyle='#ffffff18';c.lineWidth=1;c.beginPath();c.moveTo(x,y+34);c.lineTo(x+w,y+34);c.stroke()});
+ const legend=items.map((item,i)=>({item,i})).sort((a,b)=>(b.item.quantity??1)-(a.item.quantity??1));
+ const columns=legend.length<=8?4:legend.length<=15?5:6, rows=Math.ceil(legend.length/columns);
+ const top=items.length>18?745:855;const gap=8,w=(984-gap*(columns-1))/columns,h=Math.min(68,(1015-top-gap*(rows-1))/rows);
+ outlined(c,'LEADER BREAKDOWN',540,top-15,'900 17px Arial, sans-serif','#ffc4a5',500,3);
+ legend.forEach(({item,i},j)=>{const row=Math.floor(j/columns),count=Math.min(columns,legend.length-row*columns),x=(S-count*w-(count-1)*gap)/2+(j%columns)*(w+gap),y=top+row*(h+gap),a=item.colors[0]??'#b64a42',b=item.colors[1]??a;
+ c.save();const bg=c.createLinearGradient(x,y,x+w,y+h);bg.addColorStop(0,'#382025');bg.addColorStop(1,'#110e15');c.beginPath();c.roundRect(x,y,w,h,Math.min(10,h/4));c.fillStyle=bg;c.fill();c.strokeStyle=a;c.lineWidth=1.3;c.stroke();c.clip();
+ const pw=Math.min(h*1.1,w*.32);portrait(c,images[i],x,y,pw,h,item.focusCode??item.code);const fade=c.createLinearGradient(x,0,x+pw,0);fade.addColorStop(0,'transparent');fade.addColorStop(.65,'transparent');fade.addColorStop(1,'#382025');c.fillStyle=fade;c.fillRect(x,y,pw,h);c.fillStyle=a;c.fillRect(x,y,3,h/2);c.fillStyle=b;c.fillRect(x,y+h/2,3,h/2);
+ const badge=Math.min(38,w*.22,h*.72),tx=x+pw+5,available=w-pw-badge-15;c.textAlign='left';c.textBaseline='middle';c.font=`900 ${Math.min(16,h*.29)}px Arial, sans-serif`;c.fillStyle='#fff4ed';c.fillText(item.label.toUpperCase(),tx,y+h*.38,available);c.font=`700 ${Math.min(11,h*.22)}px Arial`;c.fillStyle='#d5b5a6';c.fillText(item.code??'',tx,y+h*.72,available);
+ c.beginPath();c.roundRect(x+w-badge-6,y+(h-badge)/2,badge,badge,7);c.fillStyle='#100c12';c.fill();c.strokeStyle=b;c.stroke();c.textAlign='center';c.font=`900 ${badge*.76}px Impact, Arial Narrow, sans-serif`;c.fillStyle='#fff4ed';c.fillText(String(item.quantity??1),x+w-badge/2-6,y+h/2,badge-4);c.restore();});
+
  }
  drawSocialFooter(c,S);await download(canvas,`RedRoc-${kind}-${event}-${player}`)
 }
