@@ -14,3 +14,5 @@ createRoot(document.getElementById('root')!).render(
     </AuthProvider>
   </StrictMode>,
 )
+
+import "./styles/MobileExperience.css"
