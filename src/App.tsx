@@ -1,3 +1,4 @@
+import CompetitivePlayerSearch from './components/CompetitivePlayerSearch'
 import {RankingAvatar,useRankingAvatars} from './components/RankingAvatar'
 import './styles/LeagueLaunch.css'
 import LeagueRace from './components/LeagueRace'
@@ -19,7 +20,6 @@ import {
   Zap,
   Menu,
   X,
-  Search,
   RefreshCw,
   MapPin,
   Target,
@@ -88,6 +88,9 @@ type Standing = {
   discarded_points: number
   full_rank: number
   adjusted_rank: number
+  amw?: number | null
+  omw?: number | null
+  oomw?: number | null
   official_rank: number
 }
 
@@ -522,22 +525,11 @@ function App() {
  <button className="rr-race-tab" aria-pressed={raceOpen} onClick={()=>{setHistoryOpen(false);setRaceOpen(true)}}><strong><Trophy size={22}/> Corsa alla vetta</strong><small>Il percorso competitivo, settimana dopo settimana.</small></button>
  <button className="rr-history-tab" aria-pressed={historyOpen} onClick={()=>{setRaceOpen(false);setHistoryOpen(true)}}><strong><CalendarDays size={22}/> League History</strong><small>Risultati e bonus di ogni tappa.</small></button>
 </div>
-{!historyOpen && (<div className="search-box">
-              <Search size={18} />
-
-              <input
-                placeholder="Cerca giocatore..."
-                aria-label="Cerca giocatore"
-                value={search}
-                onChange={(event) =>
-                  setSearch(event.target.value)
-                }
-              />
-            </div>)}
+{!historyOpen && !raceOpen && <CompetitivePlayerSearch players={[...standings].sort((a,b)=>getRank(a)-getRank(b)).map(p=>({id:p.player_id,name:p.nickname,avatar:rankingAvatars[p.player_id],rank:getRank(p),points:getPoints(p)}))} value={search} onChange={setSearch}/> }
 
           </div>
 
-          {historyOpen ? (season ? <LeagueHistory seasonId={season.id} calendar={calendar} players={standings} avatars={rankingAvatars}/> : <p>Stagione non disponibile.</p>) : raceOpen ? (season ? <LeagueRace seasonId={season.id} seasonWeeks={seasonWeeks} countedWeeks={countedWeeks} isAdmin={isAdmin} avatars={rankingAvatars}/> : <p>Stagione non disponibile.</p>) : <>
+          {historyOpen ? (season ? <LeagueHistory seasonId={season.id} calendar={calendar} players={standings} avatars={rankingAvatars}/> : <p>Stagione non disponibile.</p>) : raceOpen ? (season ? <LeagueRace seasonId={season.id} seasonWeeks={seasonWeeks} countedWeeks={countedWeeks} isAdmin={isAdmin} avatars={rankingAvatars} standings={standings}/> : <p>Stagione non disponibile.</p>) : <>
 <LeagueSocialExport isAdmin={isAdmin} data={{title:rankingMode==='full'?'TUTTI I PUNTI':'CLASSIFICA UFFICIALE',subtitle:rankingMode==='full'?'Migliori risultati settimanali':'Due peggiori settimane scartate',rows:[...standings].sort((a,b)=>getRank(a)-getRank(b)||a.nickname.localeCompare(b.nickname)).map(p=>({rank:getRank(p),name:p.nickname,avatar:rankingAvatars[p.player_id],points:getPoints(p),played:p.tournaments_played,discarded:p.total_points-getPoints(p)}))}}/>
 <p className="table-description">
             {rankingMode === 'full'
@@ -549,7 +541,7 @@ function App() {
 
           {!search && standings.length>0 && <div className="rr-hof-podium">{filteredStandings.filter(p=>getRank(p)<=3).slice(0,4).map(p=><article key={p.player_id} className={`rr-hof-hero place-${getRank(p)}`}><small>{getRank(p)===1?'LEAGUE LEADER':`RANK ${getRank(p)}`}</small><RankingAvatar name={p.nickname} url={rankingAvatars[p.player_id]}/><strong>{p.nickname}</strong><b>{getPoints(p)} <small>PT</small></b></article>)}</div>}
           <div className="table-scroll rr-hof-table">
-            <table className="ranking-table">
+            <table className="ranking-table rr-competitive-table">
 
               <thead>
                 <tr>
@@ -579,7 +571,7 @@ function App() {
                     </td>
 
                     <td className="player-name">
-                      <span className="rr-hof-player"><RankingAvatar name={player.nickname} url={rankingAvatars[player.player_id]}/><span>{player.nickname}</span></span>
+                      <span className="rr-hof-player"><RankingAvatar name={player.nickname} url={rankingAvatars[player.player_id]}/><span className="rr-competitive-identity"><span>{player.nickname}</span><span className="rr-competitive-stats">{(['amw','omw','oomw'] as const).map(key=>{const raw=player[key];const v=raw==null?null:Number(raw)*100;return <span key={key} title={key==='amw'?'Actual Match Win':key==='omw'?'Opponent Match Win · primo spareggio':'Opponent Opponent Match Win · secondo spareggio'}><small>{key.toUpperCase()}</small><b>{v===null?'—':`${v.toLocaleString('it-IT',{maximumFractionDigits:1})}%`}</b><i><em style={{width:`${v===null?0:Math.min(100,Math.max(0,v))}%`}}/></i></span>})}</span></span></span>
                     </td>
 
                     <td>
