@@ -1,14 +1,19 @@
-// Shared footer for all social PNG exports, in logical 1080px coordinates.
+// Compact shared footer, logical canvas width 1080.
 export function drawSocialFooter(c:CanvasRenderingContext2D,height:number,page?:string){
- c.save();
- const y=height-98;
- const g=c.createLinearGradient(100,0,980,0);g.addColorStop(0,'#ff754500');g.addColorStop(.5,'#ff996a');g.addColorStop(1,'#ff754500');
- c.fillStyle=g;c.fillRect(100,y,880,1.5);
- c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
- function line(t:string,dy:number,size:number,color:string){c.font=`800 ${size}px Arial, sans-serif`;c.strokeStyle='#100b0d';c.lineWidth=3;c.strokeText(t,540,y+dy,890);c.fillStyle=color;c.fillText(t,540,y+dy,890)}
- line('https://redrocleague.github.io',21,25,'#ffbc91');
- line('LA ROCCA DEL WARGAMING',47,17,'#fff0e6');
- line('Corso del Guercino, 61a · 44042 Cento (FE), Italia',69,16,'#e1c4b5');
- if(page){c.font='700 13px Arial, sans-serif';c.textAlign='right';c.fillStyle='#e1c4b5';c.fillText(page,1010,y+69)}
+ c.save(); const y=height-45;
+ c.strokeStyle='#e7a080'; c.lineWidth=1.6; c.lineCap='round'; c.lineJoin='round';
+ // Globe icon, drawn as vectors for consistent PNG rendering.
+ c.beginPath();c.arc(76,y,10,0,Math.PI*2);c.stroke();
+ c.beginPath();c.ellipse(76,y,4.5,10,0,0,Math.PI*2);c.moveTo(66,y);c.lineTo(86,y);c.stroke();
+ // Location pin.
+ c.beginPath();c.moveTo(650,y+11);c.bezierCurveTo(645,y+4,640,y-1,640,y-6);c.arc(650,y-6,10,Math.PI,0);c.bezierCurveTo(660,y-1,655,y+4,650,y+11);c.closePath();c.stroke();
+ c.beginPath();c.arc(650,y-6,3,0,Math.PI*2);c.stroke();
+ c.textBaseline='middle';c.textAlign='left';
+ function line(t:string,x:number,dy:number,size:number,color:string,max:number){c.font=`700 ${size}px 'Segoe UI', Arial, sans-serif`;c.strokeStyle='#100b0d';c.lineWidth=2;c.strokeText(t,x,y+dy,max);c.fillStyle=color;c.fillText(t,x,y+dy,max)}
+ line('SCOPRI IL SITO',96,-8,10,'#c7a99a',340);
+ line('redrocleague.github.io',96,8,15,'#f1d8c8',340);
+ line('VIENI A TROVARCI · LA ROCCA DEL WARGAMING',670,-8,10,'#c7a99a',345);
+ line('Corso del Guercino, 61a · 44042 Cento (FE)',670,8,12,'#f1d8c8',345);
+ if(page){c.textAlign='center';line(page,540,0,11,'#c7a99a',70)}
  c.restore();
 }
