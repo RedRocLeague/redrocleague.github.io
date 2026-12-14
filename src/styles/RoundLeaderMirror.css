@@ -1,0 +1,13 @@
+/* Keep leader labels inside their own column, independent of player names. */
+.rr-live .rr-feature-row .rr-round-side button.rr-round-leader {box-sizing:border-box; padding:2px; min-width:0;}
+.rr-live .rr-feature-row .rr-round-side button.rr-round-leader .rr-dv-leader-label {display:flex; width:100%; min-width:0; max-width:100%; gap:5px; align-items:center;}
+.rr-live .rr-feature-row .rr-round-side button.rr-round-leader .rr-dv-leader-label img {flex:0 0 auto; max-width:100%; object-fit:contain;}
+.rr-live .rr-feature-row .rr-round-side button.rr-round-leader .rr-dv-leader-label small {flex:1 1 0; min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; word-break:normal; line-height:1.2; text-align:left;}
+@media(min-width:901px){
+ .rr-live .rr-feature-row .rr-round-side:nth-child(2) button.rr-round-leader .rr-dv-leader-label {flex-direction:row-reverse;}
+ .rr-live .rr-feature-row .rr-round-side:nth-child(2) button.rr-round-leader .rr-dv-leader-label small {text-align:right;}
+}
+@media(max-width:1250px){
+ .rr-live .rr-feature-row .rr-round-side button.rr-round-leader .rr-dv-leader-label:has(img) small {display:none;}
+ .rr-live .rr-feature-row .rr-round-side button.rr-round-leader .rr-dv-leader-label:not(:has(img)) small {display:block;}
+}
