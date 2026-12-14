@@ -11,3 +11,7 @@
  .rr-live .rr-feature-row .rr-round-side button.rr-round-leader .rr-dv-leader-label:has(img) small {display:none;}
  .rr-live .rr-feature-row .rr-round-side button.rr-round-leader .rr-dv-leader-label:not(:has(img)) small {display:block;}
 }
+@media(min-width:1251px){
+ .rr-live .rr-feature-row .rr-round-side button.rr-round-leader {flex:0 0 205px;max-width:205px;}
+ .rr-live .rr-feature-row .rr-round-side button.rr-round-leader .rr-dv-leader-label small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;word-break:normal;}
+}
