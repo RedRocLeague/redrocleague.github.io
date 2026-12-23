@@ -521,7 +521,7 @@ function App() {
 
             <div className="rr-ranking-explainer">
  <button aria-pressed={!historyOpen&&!raceOpen&&rankingMode==='full'} onClick={()=>{setHistoryOpen(false);setRaceOpen(false);setRankingMode('full')}}><strong><Trophy size={22}/> Tutti i punti</strong><small>Miglior risultato settimanale + tutti i bonus partecipazione.</small></button>
- <button aria-pressed={!historyOpen&&!raceOpen&&rankingMode==='official'} onClick={()=>{setHistoryOpen(false);setRaceOpen(false);setRankingMode('official')}}><strong><Crown size={22}/> Ufficiale</strong><small>Scarta le due peggiori settimane già disputate. Le settimane a zero contano.</small></button>
+ <button aria-pressed={!historyOpen&&!raceOpen&&rankingMode==='official'} onClick={()=>{setHistoryOpen(false);setRaceOpen(false);setRankingMode('official')}}><strong><Crown size={22}/> Ufficiale</strong><small>Scarta i due peggiori risultati competitivi. Tutti i bonus restano validi; le settimane a zero contano.</small></button>
  <button className="rr-race-tab" aria-pressed={raceOpen} onClick={()=>{setHistoryOpen(false);setRaceOpen(true)}}><strong><Trophy size={22}/> Corsa alla vetta</strong><small>Il percorso competitivo, settimana dopo settimana.</small></button>
  <button className="rr-history-tab" aria-pressed={historyOpen} onClick={()=>{setRaceOpen(false);setHistoryOpen(true)}}><strong><CalendarDays size={22}/> League History</strong><small>Risultati e bonus di ogni tappa.</small></button>
 </div>
@@ -530,13 +530,13 @@ function App() {
           </div>
 
           {historyOpen ? (season ? <LeagueHistory seasonId={season.id} calendar={calendar} players={standings} avatars={rankingAvatars}/> : <p>Stagione non disponibile.</p>) : raceOpen ? (season ? <LeagueRace seasonId={season.id} seasonWeeks={seasonWeeks} countedWeeks={countedWeeks} isAdmin={isAdmin} avatars={rankingAvatars} standings={standings}/> : <p>Stagione non disponibile.</p>) : <>
-<LeagueSocialExport isAdmin={isAdmin} data={{title:rankingMode==='full'?'TUTTI I PUNTI':'CLASSIFICA UFFICIALE',subtitle:rankingMode==='full'?'Migliori risultati settimanali':'Due peggiori settimane scartate',rows:[...standings].sort((a,b)=>getRank(a)-getRank(b)||a.nickname.localeCompare(b.nickname)).map(p=>({rank:getRank(p),name:p.nickname,avatar:rankingAvatars[p.player_id],points:getPoints(p),played:p.tournaments_played,discarded:p.total_points-getPoints(p)}))}}/>
+<LeagueSocialExport isAdmin={isAdmin} data={{title:rankingMode==='full'?'TUTTI I PUNTI':'CLASSIFICA UFFICIALE',subtitle:rankingMode==='full'?'Migliori risultati settimanali':'Due risultati competitivi scartati · bonus inclusi',rows:[...standings].sort((a,b)=>getRank(a)-getRank(b)||a.nickname.localeCompare(b.nickname)).map(p=>({rank:getRank(p),name:p.nickname,avatar:rankingAvatars[p.player_id],points:getPoints(p),played:p.tournaments_played,discarded:p.total_points-getPoints(p)}))}}/>
 <p className="table-description">
             {rankingMode === 'full'
               ? 'Migliori risultati settimanali + tutti i bonus partecipazione.'
               : rankingMode === 'adjusted'
-                ? 'Simulazione con scarto anticipato delle peggiori settimane.'
-                : `Classifica ufficiale: scarto delle ${seasonWeeks - countedWeeks} peggiori settimane disputate (anche a zero).`}
+                ? 'Scarto anticipato dei peggiori risultati competitivi; tutti i bonus sono conservati.'
+                : `Classifica ufficiale: scarto delle ${seasonWeeks - countedWeeks} peggiori risultati competitivi (anche a zero). Tutti i bonus partecipazione sono conservati.`}
           </p>
 
           {!search && standings.length>0 && <div className="rr-hof-podium">{filteredStandings.filter(p=>getRank(p)<=3).slice(0,4).map(p=><article key={p.player_id} className={`rr-hof-hero place-${getRank(p)}`}><small>{getRank(p)===1?'LEAGUE LEADER':`RANK ${getRank(p)}`}</small><RankingAvatar name={p.nickname} url={rankingAvatars[p.player_id]}/><strong>{p.nickname}</strong><b>{getPoints(p)} <small>PT</small></b></article>)}</div>}
@@ -1038,7 +1038,7 @@ function App() {
               title: 'Classifica finale',
               value: `BEST ${countedWeeks}`,
               text:
-                'Vengono considerate soltanto le migliori settimane previste dal regolamento.',
+                'Contano i migliori risultati competitivi delle settimane previste; i bonus di partecipazione vengono conservati per tutte le settimane.',
             },
           ].map((rule) => (
             <article
