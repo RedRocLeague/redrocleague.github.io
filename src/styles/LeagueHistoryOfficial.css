@@ -16,3 +16,45 @@
 .rh-discard-detail{border:1px solid #a69da347;border-radius:9px;background:#93909b19;color:#d9ced4;padding:9px 12px;font-size:12px}
 @media(max-width:650px){.rh-standings-switch{width:100%;order:-1;gap:3px;padding:3px}.rr-history .rh-standings-switch button{flex:1;padding:8px 5px;font-size:11px;gap:5px}.rr-history .rh-standings-switch button svg{width:14px;height:14px}.rh-official-legend{font-size:10px;gap:5px;margin:4px 0 7px}.rh-discard-label{font-size:8px;padding:3px 2px}}
 @media(prefers-reduced-motion:reduce){.rr-history .rh-standings-switch button{transition:none}}
+
+/* RR-7.45: clear discarded weeks */
+.rr-history td.rh-discarded-week{
+  background:repeating-linear-gradient(135deg,#aeb0b01c 0 3px,transparent 3px 11px),#333236!important;
+  box-shadow:inset 0 3px #a8a8ad,inset 0 -3px #a8a8ad!important;
+}
+.rr-history td.rh-discarded-week.rh-week-start{
+  box-shadow:inset 0 3px #a8a8ad,inset 0 -3px #a8a8ad,inset 3px 0 #a8a8ad!important;
+}
+.rr-history td.rh-discarded-week:has(+ td.rh-week-start),
+.rr-history td.rh-discarded-week:has(+ td.rh-total){
+  box-shadow:inset 0 3px #a8a8ad,inset 0 -3px #a8a8ad,inset -3px 0 #a8a8ad!important;
+}
+.rr-history td.rh-discarded-week.rh-week-start:has(+ td.rh-week-start),
+.rr-history td.rh-discarded-week.rh-week-start:has(+ td.rh-total){
+  box-shadow:inset 0 0 0 3px #a8a8ad!important;
+}
+.rr-history td.rh-discarded-week .rh-discard-label{
+  min-height:23px;box-sizing:border-box;margin:3px 0 6px;padding:4px 3px;
+  background:linear-gradient(180deg,#dddde0,#b6b6bd);
+  border:1px solid #e6e6e8;border-radius:4px;color:#232226;
+  font-size:11px;font-weight:900;letter-spacing:.07em;
+  text-shadow:none;line-height:1.15;
+}
+.rr-history td.rh-discarded-week .rh-cell:not(.rh-best){
+  filter:none;background:linear-gradient(160deg,#303034,#202024)!important;
+  border-color:#77777b80;
+}
+.rr-history td.rh-discarded-week .rh-best{
+  opacity:1!important;filter:none!important;
+}
+.rr-history td.rh-discarded-week .rh-best>b{
+  text-decoration:line-through;text-decoration-thickness:2px;
+  text-decoration-color:#dedee0;
+}
+.rr-history .rh-official-legend strong:before{
+  width:24px;height:12px;border:1px solid #c5c5c9;border-radius:3px;
+  background:repeating-linear-gradient(135deg,#b6b6ba 0 3px,#515156 3px 7px);
+}
+@media(max-width:650px){
+ .rr-history td.rh-discarded-week .rh-discard-label{font-size:9px;min-height:20px;padding:3px 2px;letter-spacing:.03em}
+}
