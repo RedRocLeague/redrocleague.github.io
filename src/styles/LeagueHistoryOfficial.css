@@ -1,0 +1,18 @@
+/* RedRoc Stage 7.44 - official history */
+.rr-history .rh-smart-toolbar{flex-wrap:wrap}
+.rh-standings-switch{display:inline-flex;align-items:stretch;gap:4px;padding:4px;background:#120e11;border:1px solid #613a37;border-radius:12px;min-width:0}
+.rr-history .rh-standings-switch button{min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;padding:9px 13px;border:1px solid transparent;border-radius:8px;color:#c9b9b6;background:transparent;font:inherit;font-weight:800;font-size:12px;cursor:pointer;transition:background .22s,color .22s,box-shadow .22s}
+.rr-history .rh-standings-switch button[aria-pressed=true]{color:#fff3ec;background:linear-gradient(120deg,#a32920,#e45332);border-color:#ff8b67;box-shadow:0 0 15px #f2493545}
+.rr-history .rh-standings-switch button:focus-visible{outline:2px solid #ffab83;outline-offset:2px}
+.rh-official-legend{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;color:#b9a5a4;font-size:11px;margin:6px 0 10px}
+.rh-official-legend strong{display:inline-flex;align-items:center;gap:6px;color:#d9cdca;font-size:10px;font-weight:800;letter-spacing:.045em}
+.rh-official-legend strong:before{content:'';display:block;width:17px;height:4px;border-radius:3px;background:#aaa3a6}
+.rr-history td.rh-discarded-week{background:rgba(153,149,156,.075)!important;box-shadow:inset 0 3px #a5a0a5}
+.rr-history td.rh-discarded-week .rh-cell:not(.rh-best){filter:saturate(.25)}
+.rh-discard-label{display:flex;align-items:center;justify-content:center;gap:4px;font-size:9px;line-height:1.15;letter-spacing:.04em;font-weight:900;color:#d9d4d7;background:#8f899322;border:1px solid #99919b4d;border-radius:5px;margin:0 0 5px;padding:3px 4px;white-space:nowrap}
+.rr-history td.rh-discarded-week .rh-best{opacity:1!important;filter:none!important}
+.rh-official-sync{color:#e9b985;font-size:11px;line-height:1.4;margin:6px 0}
+.rh-discard-summary{display:inline-block!important;color:#aaa1a6!important;font-size:9px!important;white-space:nowrap;margin-top:3px}
+.rh-discard-detail{border:1px solid #a69da347;border-radius:9px;background:#93909b19;color:#d9ced4;padding:9px 12px;font-size:12px}
+@media(max-width:650px){.rh-standings-switch{width:100%;order:-1;gap:3px;padding:3px}.rr-history .rh-standings-switch button{flex:1;padding:8px 5px;font-size:11px;gap:5px}.rr-history .rh-standings-switch button svg{width:14px;height:14px}.rh-official-legend{font-size:10px;gap:5px;margin:4px 0 7px}.rh-discard-label{font-size:8px;padding:3px 2px}}
+@media(prefers-reduced-motion:reduce){.rr-history .rh-standings-switch button{transition:none}}

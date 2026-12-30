@@ -1,3 +1,4 @@
+/* RR-7.44 */
 import CompetitivePlayerSearch from './components/CompetitivePlayerSearch'
 import {RankingAvatar,useRankingAvatars} from './components/RankingAvatar'
 import './styles/LeagueLaunch.css'
@@ -441,24 +442,24 @@ function App() {
   // RANKING ENGINE
   // ==========================================
 
-  function getPoints(player: Standing) {
-    if (rankingMode === 'adjusted') {
+  function getPoints(player: Standing, mode: RankingMode = rankingMode) {
+    if (mode === 'adjusted') {
       return player.adjusted_points
     }
 
-    if (rankingMode === 'official') {
+    if (mode === 'official') {
       return player.adjusted_points
     }
 
     return player.total_points
   }
 
-  function getRank(player: Standing) {
-    if (rankingMode === 'adjusted') {
+  function getRank(player: Standing, mode: RankingMode = rankingMode) {
+    if (mode === 'adjusted') {
       return player.adjusted_rank
     }
 
-    if (rankingMode === 'official') {
+    if (mode === 'official') {
       return player.adjusted_rank
     }
 
@@ -529,7 +530,7 @@ function App() {
 
           </div>
 
-          {historyOpen ? (season ? <LeagueHistory seasonId={season.id} calendar={calendar} players={standings} avatars={rankingAvatars}/> : <p>Stagione non disponibile.</p>) : raceOpen ? (season ? <LeagueRace seasonId={season.id} seasonWeeks={seasonWeeks} countedWeeks={countedWeeks} isAdmin={isAdmin} avatars={rankingAvatars} standings={standings}/> : <p>Stagione non disponibile.</p>) : <>
+          {historyOpen ? (season ? <LeagueHistory seasonId={season.id} calendar={calendar} players={standings.map(p=>({...p,historyOfficialPoints:getPoints(p,'official'),historyOfficialRank:getRank(p,'official')}))} avatars={rankingAvatars} seasonWeeks={seasonWeeks} countedWeeks={countedWeeks}/> : <p>Stagione non disponibile.</p>) : raceOpen ? (season ? <LeagueRace seasonId={season.id} seasonWeeks={seasonWeeks} countedWeeks={countedWeeks} isAdmin={isAdmin} avatars={rankingAvatars} standings={standings}/> : <p>Stagione non disponibile.</p>) : <>
 <LeagueSocialExport isAdmin={isAdmin} data={{title:rankingMode==='full'?'TUTTI I PUNTI':'CLASSIFICA UFFICIALE',subtitle:rankingMode==='full'?'Migliori risultati settimanali':'Due risultati competitivi scartati · bonus inclusi',rows:[...standings].sort((a,b)=>getRank(a)-getRank(b)||a.nickname.localeCompare(b.nickname)).map(p=>({rank:getRank(p),name:p.nickname,avatar:rankingAvatars[p.player_id],points:getPoints(p),played:p.tournaments_played,discarded:p.total_points-getPoints(p)}))}}/>
 <p className="table-description">
             {rankingMode === 'full'
