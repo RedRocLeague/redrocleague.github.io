@@ -1,0 +1,24 @@
+/* RedRoc 7.42 - Event Management sections */
+.rr-admin-event-groups{display:grid;gap:12px}
+.rr-admin-event-group{--rr-group-accent:#c2a5a1;--rr-group-rgb:194,165,161;min-width:0;border:1px solid rgba(var(--rr-group-rgb),.23);border-radius:15px;background:linear-gradient(115deg,#231619,#130f12);overflow:hidden}
+.rr-admin-event-group[data-group=ongoing]{--rr-group-accent:#ff7261;--rr-group-rgb:255,83,60}
+.rr-admin-event-group[data-group=upcoming]{--rr-group-accent:#ffd09a;--rr-group-rgb:255,170,75}
+.rr-admin-event-group[data-group=recovery]{--rr-group-accent:#ffc166;--rr-group-rgb:255,170,62}
+.rr-admin-event-group[data-group=completed]{--rr-group-accent:#b9c9b9;--rr-group-rgb:141,180,146}
+.rr-admin-event-group.is-open{border-color:rgba(var(--rr-group-rgb),.45);box-shadow:0 10px 24px #0003}
+.rr-admin .rr-admin-group-toggle{width:100%;min-width:0;display:flex;align-items:center;text-align:left;gap:13px;border:0;border-radius:0;padding:14px 18px;background:linear-gradient(110deg,rgba(var(--rr-group-rgb),.095),transparent 65%);color:#fff3ef;cursor:pointer;font:inherit;transition:background .22s}
+.rr-admin .rr-admin-group-toggle:hover{background:rgba(var(--rr-group-rgb),.11)}
+.rr-admin .rr-admin-group-toggle:focus-visible{outline:2px solid var(--rr-group-accent);outline-offset:-3px}
+.rr-admin-group-icon{width:38px;height:38px;display:grid;place-items:center;flex:none;border-radius:10px;border:1px solid rgba(var(--rr-group-rgb),.35);background:rgba(var(--rr-group-rgb),.09);color:var(--rr-group-accent)}
+.rr-admin-group-title{flex:1;min-width:0;font-size:clamp(15px,2vw,19px);font-weight:850;line-height:1.2}
+.rr-admin-group-count{min-width:28px;padding:4px 8px;text-align:center;font-size:12px;font-weight:800;border-radius:8px;color:var(--rr-group-accent);background:rgba(var(--rr-group-rgb),.1);border:1px solid rgba(var(--rr-group-rgb),.25);font-variant-numeric:tabular-nums}
+.rr-admin-group-chevron{flex:none;color:var(--rr-group-accent);transition:transform .25s ease}
+.rr-admin-event-group.is-open .rr-admin-group-chevron{transform:rotate(90deg)}
+.rr-admin-group-content{padding:14px;border-top:1px solid rgba(var(--rr-group-rgb),.12);animation:rr-admin-group-enter .24s both}
+.rr-admin-group-content[hidden]{display:none}
+.rr-admin .rr-admin-event-group .rr-admin-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
+.rr-admin-group-empty{margin:0;padding:10px 5px;color:#bba9a5;font-size:13px}
+.rr-admin-event-group[data-group=ongoing] .rr-admin-group-icon[data-live=true]{box-shadow:0 0 15px #f43d3b45}
+@keyframes rr-admin-group-enter{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:650px){.rr-admin-event-groups{gap:9px}.rr-admin .rr-admin-group-toggle{padding:11px 12px;gap:9px}.rr-admin-group-icon{width:32px;height:32px;border-radius:8px}.rr-admin-group-icon svg{width:17px;height:17px}.rr-admin-group-count{min-width:24px;padding:3px 6px}.rr-admin-group-content{padding:9px}.rr-admin .rr-admin-event-group .rr-admin-list{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.rr-admin-group-content{animation:none}.rr-admin-group-chevron{transition:none}}
