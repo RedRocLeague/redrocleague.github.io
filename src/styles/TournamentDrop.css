@@ -10,3 +10,20 @@
 .rr-drop-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 14px;border:1px dashed #7f3936;background:#2b1919;border-radius:10px;margin:6px 0}
 .rr-drop-row small{color:#caa29b}
 @media(max-width:600px){.rr-drop-control{padding:10px}.rr-drop-control select{min-width:0;width:100%}.rr-drop-row{gap:7px}.rr-drop-mini{min-height:34px}}
+
+/* RR-7.41 */
+.rr-live .rr-feature-row .rr-round-side.rr-side-dropped{
+ background:linear-gradient(90deg,#661a2440,#30141950)!important;
+ border-radius:11px;outline:1px solid #e34e5470;box-shadow:inset 0 0 20px #ff282a22,0 0 15px #f62c3028;
+}
+.rr-live .rr-feature-row .rr-round-side.rr-side-dropped .rr-round-person-stack{color:#ffd0d0}
+.rr-live .rr-feature-row .rr-round-side.rr-side-dropped .rr-round-record{color:#ffb6b6}
+.rr-live .rr-drop-confirmed{background:#a91f2d!important;color:#fff4f4!important;border-color:#ff747a!important;box-shadow:0 0 12px #f9344a75}
+.rr-live .rr-feature-row .rr-round-side .rr-round-win.rr-drop-loss,
+.rr-live .rr-drop-loss{background:linear-gradient(135deg,#921e2d,#490d18)!important;color:#ffe9e9!important;border:1px solid #ff6a74!important;box-shadow:0 0 14px #ff344d70!important;text-shadow:0 0 6px #ff5555;font-weight:900;opacity:1!important}
+.rr-live .rr-drop-virtual-loss{padding:5px 10px;border-radius:20px}
+.rr-live .rr-double-drop{font-size:10px!important;letter-spacing:.04em;white-space:nowrap;line-height:1.15;padding:6px 8px!important;border-radius:7px!important;color:#ffb8be!important;background:#40171c!important;border:1px solid #ad4852!important}
+.rr-live .rr-double-drop:hover:not(:disabled){background:#641e2a!important;box-shadow:0 0 11px #ff43565a}
+@media(max-width:900px){.rr-live .rr-double-drop{min-height:34px}}
+.rr-player-live tr.rr-player-dropped td{background:#76182b45!important;color:#ffd2d5!important;box-shadow:inset 0 -1px #e34e5460}
+.rr-player-live .rr-drop-confirmed,.rr-live .rr-drop-badge{background:#8c1b2b!important;color:#fff4f4!important;border-color:#ff747a!important;box-shadow:0 0 9px #f9344a65}
